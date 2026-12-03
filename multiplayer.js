@@ -1,6 +1,7 @@
 (()=>{
+const ic=(a,b)=>typeof zi=="function"?zi(a,b):"";
 const st=document.createElement("style");
-st.textContent=`.code{font:700 3.2rem var(--hz);letter-spacing:.18em;margin:4px 0}.pl{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px 0}.chip{border:1px solid var(--line);border-radius:20px;padding:4px 12px}input:not([type]),input[type=number]{font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}`;
+st.textContent=`.code{font:600 3.2rem var(--hz);letter-spacing:.18em;margin:4px 0;font-variant-numeric:tabular-nums}.pl{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px 0}.chip{border:1px solid var(--line);border-radius:10px;padding:4px 12px;display:inline-flex;align-items:center}input:not([type]),input[type=number]{font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}`;
 document.head.append(st);
 
 let G=null;
@@ -174,7 +175,7 @@ function gq(m){
   }
   if(m.type=="listen"){
     let pick=-1;const hz=m.sub=="hanzi";
-    const t0=gframe(m,`<div class="mid"><button class="listenbig" id="lsn"><span>🔊</span><b>${t("Tap to listen")}</b></button></div><div id="lq" hidden><p class="mn">${t(hz?"Which hanzi did you hear?":"What does it mean?")}</p><div class="opts">${m.opts.map((x,i)=>`<button class="opt${hz?" hzopt":""}" data-i="${i}">${esc(x)}</button>`).join("")}</div><div class="row"><button id="cf" disabled>${t("Confirm answer")}</button></div></div>`,
+    const t0=gframe(m,`<div class="mid"><button class="listenbig" id="lsn"><span>${ic("volume",24)}</span><b>${t("Tap to listen")}</b></button></div><div id="lq" hidden><p class="mn">${t(hz?"Which hanzi did you hear?":"What does it mean?")}</p><div class="opts">${m.opts.map((x,i)=>`<button class="opt${hz?" hzopt":""}" data-i="${i}">${esc(x)}</button>`).join("")}</div><div class="row"><button id="cf" disabled>${t("Confirm answer")}</button></div></div>`,
       ()=>submit({pick,ms:m.lim*1000}));
     $("#lsn").onclick=()=>{say(m.w.h);$("#lq").hidden=false;$("#lsn b").textContent=t("Listen again")};
     const bs=[...app.querySelectorAll(".opt")];
