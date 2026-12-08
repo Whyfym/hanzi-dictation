@@ -45,4 +45,5 @@ function bind(){
 const _v=window.clsView,_b=window.clsBind;
 window.clsView=()=>{const h=_v();return h.includes('id="cad"')?h+card():h};
 window.clsBind=()=>{_b();bind()};
+if(typeof TAB!="undefined"&&TAB=="class")home();
 })();
