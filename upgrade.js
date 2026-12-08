@@ -71,4 +71,6 @@ function typ(w,s){
   ti.onkeydown=e=>{if(e.key=="Enter"&&!e.isComposing&&!cf.disabled)cf.click()};
   cf.onclick=()=>{const ok=nz(ti.value)==nz(w.h);ti.disabled=cf.disabled=true;const tok=R;feedback(ok,w,()=>{if(R===tok&&$("#cf"))rec(ok)})};
 }
+/* jika halaman sudah tergambar sebelum file ini selesai dimuat, gambar ulang agar fitur baru muncul */
+if(document.querySelector(".view"))home();
 })();
