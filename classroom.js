@@ -260,15 +260,15 @@ function bindClass(){
     if(error){m.textContent=error.message;return}
     await load(true);home()};
 }
-const TILES=[["dict","听","Dictation","Hear it, write on paper"],["write","写","Write on screen","Draw each stroke"],["quiz","选","Meaning quiz","Pick, then confirm"],["flash","忆","Flashcards","Swipe right if you know it, left if not"],["lis","猜","Listen & guess","Hear it, then pick the answer"],["arr","排","Arrange sentence","Put words in order"]];
+const TILES=[["dict","听","Dictation","Hear it, write on paper"],["write","写","Write on screen","Draw each stroke"],["quiz","选","Meaning quiz","Pick, then confirm"],["flash","忆","Flashcards","Swipe right if you know it, left if not"],["lis","猜","Listen & guess","Hear it, then pick the answer"],["arr","排","Arrange sentence","Put words in order"],["typ","打","Mengetik","Type the hanzi with pinyin"],["tys","句","Type the sentence","Type instead of arranging"]];
 function studyDeck(cid,idx){
   const r=(CL.decks[cid]||[])[idx];if(!r)return;
   const mk=l=>dedupe((l||[]).map(w=>({...w,l:r.deck})));
   app.innerHTML=`<section class="card"><h2>${esc(r.deck)}</h2><div class="tiles">${TILES.map(([m,g,a,b])=>`<button class="tile" data-cm="${m}"><i>${g}</i><b>${t(a)}</b><span>${t(b)}</span></button>`).join("")}</div><div class="row"><button class="ghost" id="csb">${t("Back")}</button></div></section>${dock()}`;
   $("#csb").onclick=home;bindDock();
   app.querySelectorAll("[data-cm]").forEach(b=>b.onclick=()=>{
-    const m=b.dataset.cm,pool=mk(m=="arr"?r.sents:r.words);
-    if(!pool.length){alert(m=="arr"?t("Select at least one lesson that has sentences."):t("Select at least one lesson that has words."));return}
+    const m=b.dataset.cm,sm=m=="arr"||m=="tys",pool=mk(sm?r.sents:r.words);
+    if(!pool.length){alert(sm?t("Select at least one lesson that has sentences."):t("Select at least one lesson that has words."));return}
     CUR={ds:[r.deck]};pickCount(m,pool)});
 }
 window.clsOpen=openClass;
