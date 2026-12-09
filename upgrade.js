@@ -5,8 +5,8 @@ const NAT={numeric:true,sensitivity:"base"},_lc=String.prototype.localeCompare;
 String.prototype.localeCompare=function(b,l,o){return _lc.call(this,b,l,o||NAT)};
 
 Object.assign(I18N.id,{"Type the hanzi with pinyin":"Ketik hanzi dengan pinyin","Listen, then type the hanzi":"Dengarkan, lalu ketik hanzinya","See the meaning, then type the hanzi":"Lihat artinya, lalu ketik hanzinya","How do you want to practise typing?":"Mau berlatih mengetik dengan cara apa?","Type the sentence":"Ketik kalimat","Type instead of arranging":"Ketik, bukan menyusun","Card order":"Urutan kartu","In order":"Urut","Random":"Acak"});
-Object.assign(I18N.zh,{"Type the hanzi with pinyin":"用拼音输入汉字","Listen, then type the hanzi":"听音后输入汉字","See the meaning, then type the hanzi":"看词义后输入汉字","How do you want to practise typing?":"你想怎样练习打字？","Type the sentence":"输入句子","Type instead of arranging":"用输入代替排列","Card order":"卡片顺序","In order":"按顺序","Random":"随机"});
-MODE_LABEL.typ="打字";MODE_LABEL.tys="Type the sentence";
+Object.assign(I18N.zh,{"Mengetik":"打字","Type the hanzi with pinyin":"用拼音输入汉字","Listen, then type the hanzi":"听音后输入汉字","See the meaning, then type the hanzi":"看词义后输入汉字","How do you want to practise typing?":"你想怎样练习打字？","Type the sentence":"输入句子","Type instead of arranging":"用输入代替排列","Card order":"卡片顺序","In order":"按顺序","Random":"随机"});
+MODE_LABEL.typ="Mengetik";MODE_LABEL.tys="Type the sentence";
 
 const st=document.createElement("style");
 st.textContent=".tile[data-m=typ]{--tc:#06b6d4}.tile[data-m=tys]{--tc:#84cc16}#app .tin{width:100%;max-width:420px;text-align:center;font:800 1.8rem var(--hz);min-height:56px}";
@@ -22,7 +22,7 @@ home=function(){
   _home();
   const g=document.querySelector(".c-prac .tiles");
   if(!g||g.querySelector("[data-m=typ]"))return;
-  g.insertAdjacentHTML("beforeend",`<button class="tile" data-m="typ"><i>打</i><b>打字</b><span>${t("Type the hanzi with pinyin")}</span></button><button class="tile" data-m="tys"><i>句</i><b>${t("Type the sentence")}</b><span>${t("Type instead of arranging")}</span></button>`);
+  g.insertAdjacentHTML("beforeend",`<button class="tile" data-m="typ"><i>打</i><b>${t("Mengetik")}</b><span>${t("Type the hanzi with pinyin")}</span></button><button class="tile" data-m="tys"><i>句</i><b>${t("Type the sentence")}</b><span>${t("Type instead of arranging")}</span></button>`);
   g.querySelectorAll("[data-m=typ],[data-m=tys]").forEach(b=>b.onclick=()=>{
     const s=b.dataset.m=="tys";
     if(!(s?allSents():allWords()).length){alert(s?t("Select at least one lesson that has sentences."):t("Select at least one lesson that has words."));return}
