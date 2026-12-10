@@ -5,8 +5,18 @@ const NAT={numeric:true,sensitivity:"base"},_lc=String.prototype.localeCompare;
 String.prototype.localeCompare=function(b,l,o){return _lc.call(this,b,l,o||NAT)};
 
 Object.assign(I18N.id,{"Type the hanzi with pinyin":"Ketik hanzi dengan pinyin","Listen, then type the hanzi":"Dengarkan, lalu ketik hanzinya","See the meaning, then type the hanzi":"Lihat artinya, lalu ketik hanzinya","How do you want to practise typing?":"Mau berlatih mengetik dengan cara apa?","Type the sentence":"Ketik kalimat","Type instead of arranging":"Ketik, bukan menyusun","Card order":"Urutan kartu","In order":"Urut","Random":"Acak"});
-Object.assign(I18N.zh,{"Mengetik":"打字","Type the hanzi with pinyin":"用拼音输入汉字","Listen, then type the hanzi":"听音后输入汉字","See the meaning, then type the hanzi":"看词义后输入汉字","How do you want to practise typing?":"你想怎样练习打字？","Type the sentence":"输入句子","Type instead of arranging":"用输入代替排列","Card order":"卡片顺序","In order":"按顺序","Random":"随机"});
-MODE_LABEL.typ="Mengetik";MODE_LABEL.tys="Type the sentence";
+Object.assign(I18N.zh,{"Type the hanzi with pinyin":"用拼音输入汉字","Listen, then type the hanzi":"听音后输入汉字","See the meaning, then type the hanzi":"看词义后输入汉字","How do you want to practise typing?":"你想怎样练习打字？","Type the sentence":"输入句子","Type instead of arranging":"用输入代替排列","Card order":"卡片顺序","In order":"按顺序","Random":"随机"});
+MODE_LABEL.typ="Typing";
+/* terjemahan tambahan (tidak menimpa kunci yang sudah ada di i18n.js) */
+(()=>{const add=(l,o)=>{const d=I18N[l]||(I18N[l]={});Object.keys(o).forEach(k=>{if(!(k in d))d[k]=o[k]})};
+const KEYS=["Typing","Type the hanzi with pinyin","Listen, then type the hanzi","See the meaning, then type the hanzi","How do you want to practise typing?","Type the sentence","Type instead of arranging","Card order","In order","Random","Previous word","To show meanings in the app language of each user, write four meanings after the pinyin in this order: Indonesian | English | Vietnamese | Russian. A missing language falls back to English or Indonesian."];
+const T={
+id:["Mengetik",,,,,,,,,,"Kata sebelumnya","Agar arti tampil sesuai bahasa aplikasi tiap pengguna, tulis empat arti setelah pinyin dengan urutan: Indonesia | Inggris | Vietnam | Rusia. Jika ada bahasa yang kosong, aplikasi memakai bahasa Inggris atau Indonesia."],
+zh:["打字",,,,,,,,,,"上一个词","要让词义按每位用户的应用语言显示，请在拼音后依次写四种词义：印尼语 | 英语 | 越南语 | 俄语。缺少的语言会改用英语或印尼语。"],
+vi:["Gõ chữ","Gõ chữ Hán bằng pinyin","Nghe rồi gõ chữ Hán","Xem nghĩa rồi gõ chữ Hán","Bạn muốn luyện gõ theo cách nào?","Gõ câu","Gõ thay vì sắp xếp","Thứ tự thẻ","Theo thứ tự","Ngẫu nhiên","Từ trước","Để nghĩa hiển thị theo ngôn ngữ ứng dụng của mỗi người dùng, hãy viết bốn nghĩa sau pinyin theo thứ tự: tiếng Indonesia | tiếng Anh | tiếng Việt | tiếng Nga. Ngôn ngữ nào thiếu sẽ dùng tiếng Anh hoặc tiếng Indonesia."],
+ru:["Набор текста","Вводите иероглифы через пиньинь","Послушайте и введите иероглифы","Посмотрите значение и введите иероглифы","Как вы хотите тренировать набор?","Введите предложение","Набор вместо составления","Порядок карточек","По порядку","В случайном порядке","Предыдущее слово","Чтобы значения показывались на языке приложения у каждого пользователя, напишите после пиньиня четыре значения в таком порядке: индонезийский | английский | вьетнамский | русский. Если языка нет, используется английский или индонезийский."]};
+Object.keys(T).forEach(l=>{const o={};KEYS.forEach((k,i)=>{if(T[l][i])o[k]=T[l][i]});add(l,o)});})();
+MODE_LABEL.tys="Type the sentence";
 
 const st=document.createElement("style");
 st.textContent=".tile[data-m=typ]{--tc:#06b6d4}.tile[data-m=tys]{--tc:#84cc16}#app .tin{width:100%;max-width:420px;text-align:center;font:800 1.8rem var(--hz);min-height:56px}";
@@ -22,7 +32,7 @@ home=function(){
   _home();
   const g=document.querySelector(".c-prac .tiles");
   if(!g||g.querySelector("[data-m=typ]"))return;
-  g.insertAdjacentHTML("beforeend",`<button class="tile" data-m="typ"><i>打</i><b>${t("Mengetik")}</b><span>${t("Type the hanzi with pinyin")}</span></button><button class="tile" data-m="tys"><i>句</i><b>${t("Type the sentence")}</b><span>${t("Type instead of arranging")}</span></button>`);
+  g.insertAdjacentHTML("beforeend",`<button class="tile" data-m="typ"><i>打</i><b>${t("Typing")}</b><span>${t("Type the hanzi with pinyin")}</span></button><button class="tile" data-m="tys"><i>句</i><b>${t("Type the sentence")}</b><span>${t("Type instead of arranging")}</span></button>`);
   g.querySelectorAll("[data-m=typ],[data-m=tys]").forEach(b=>b.onclick=()=>{
     const s=b.dataset.m=="tys";
     if(!(s?allSents():allWords()).length){alert(s?t("Select at least one lesson that has sentences."):t("Select at least one lesson that has words."));return}
@@ -64,7 +74,7 @@ function flashOrder(pool,k,q){
 function tys(w){typ(w,true)}
 function typ(w,s){
   const hear=!s&&R.sub=="hear";
-  frame(`<div class="mid"><div>${hear?`<button class="listenbig" id="lsn"><span>🔊</span><b>${t("Tap to listen")}</b></button>`:`<p class="mn">${esc(w.m)}</p>${s?`<p class="py">${esc(w.p)}</p>`:""}`}</div></div><div class="row"><input id="ti" class="tin" lang="zh-CN" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${t("Type the hanzi with pinyin")}"></div><div class="row"><button id="cf" disabled>${t("Confirm answer")}</button></div>`);
+  frame(`<div class="mid"><div>${hear?`<button class="listenbig" id="lsn"><span>🔊</span><b>${t("Tap to listen")}</b></button>`:`<p class="mn">${esc(mn(w))}</p>${s?`<p class="py">${esc(w.p)}</p>`:""}`}</div></div><div class="row"><input id="ti" class="tin" lang="zh-CN" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${t("Type the hanzi with pinyin")}"></div><div class="row"><button id="cf" disabled>${t("Confirm answer")}</button></div>`);
   const ti=$("#ti"),cf=$("#cf");
   if(hear)$("#lsn").onclick=()=>{say(w.h);$("#lsn b").textContent=t("Listen again");ti.focus()};else ti.focus();
   ti.oninput=()=>{cf.disabled=!ti.value.trim()};
