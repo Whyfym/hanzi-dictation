@@ -95,19 +95,19 @@ async function hostRun(){
   send({t:"pre",wait:4});await new Promise(r=>setTimeout(r,4000));if(!G)return;
   for(let i=0;i<qs.length;i++){
     const{type,w}=qs[i],lim={quiz:s.lq,write:s.lw,arrange:s.la,listen:s.ll}[type];
-    let opts,ci,toks,sub;
-    if(type=="quiz"){const o=shuf([w,...shuf(allWords().filter(x=>x.m!==w.m)).slice(0,3)]);opts=o.map(x=>x.m);ci=o.indexOf(w)}
+    let opts,ci,toks,sub,optsMt=null;
+    if(type=="quiz"){const o=shuf([w,...shuf(allWords().filter(x=>x.m!==w.m)).slice(0,3)]);opts=o.map(x=>x.m);optsMt=o.map(x=>x.mt||null);ci=o.indexOf(w)}
     if(type=="listen"){
       sub=Math.random()<.5?"hanzi":"mean";
       const uq=(a,k,skip)=>{const z=new Set([skip]),o=[];a.forEach(x=>{if(!z.has(x[k])&&o.length<3){z.add(x[k]);o.push(x)}});return o};
       let o;
       if(sub=="hanzi"){const n=[...w.h].length,ds=uq(shuf(allWords().filter(x=>[...x.h].length==n)),"h",w.h);if(ds.length)o=shuf([w,...ds]);else sub="mean"}
       if(sub=="mean")o=shuf([w,...uq(shuf(allWords()),"m",w.m)]);
-      opts=o.map(x=>sub=="hanzi"?x.h:x.m);ci=o.indexOf(w);
+      opts=o.map(x=>sub=="hanzi"?x.h:x.m);optsMt=sub=="mean"?o.map(x=>x.mt||null):null;ci=o.indexOf(w);
     }
     if(type=="arrange")toks=shuf(w.t);
     G.cur={i,ans:{}};
-    G.qmsg={t:"q",i,n:qs.length,type,lim,w:{h:w.h,p:w.p,m:w.m},opts,toks,sub};G.qt=Date.now();G.live=true;send(G.qmsg);
+    G.qmsg={t:"q",i,n:qs.length,type,lim,w:{h:w.h,p:w.p,m:w.m,mt:w.mt||null},opts,optsMt,toks,sub};G.qt=Date.now();G.live=true;send(G.qmsg);
     await new Promise(r=>{G.done=r;G.tm=setTimeout(r,(lim+3)*1000)});
     if(!G)return;
     G.live=false;
@@ -124,7 +124,7 @@ async function hostRun(){
     });
     const board=ps.map(p=>({id:p.id,av:p.av,name:p.name,score:G.score[p.id]||0,pts:G.cur.ans[p.id].pts,ok:G.cur.ans[p.id].ok})).sort((a,b)=>b.score-a.score);
     const last=i==qs.length-1;
-    send({t:last?"end":"r",board,wait:6,right:type=="quiz"||type=="listen"?opts[ci]:type=="arrange"?w.t.join(" "):w.h});
+    send({t:last?"end":"r",board,wait:6,rightMt:optsMt?optsMt[ci]:null,right:type=="quiz"||type=="listen"?opts[ci]:type=="arrange"?w.t.join(" "):w.h});
     if(last)return;
     await new Promise(r=>setTimeout(r,6000));
     if(!G)return;
@@ -165,7 +165,7 @@ function gq(m){
   if(G.spec)return mon(m);
   if(m.type=="quiz"){
     let pick=-1;
-    const t0=gframe(m,`<div class="mid"><div><div class="hz">${esc(m.w.h)}</div><p class="py">${esc(m.w.p)}</p></div></div><div class="opts">${m.opts.map((x,i)=>`<button class="opt" data-i="${i}">${esc(x)}</button>`).join("")}</div><div class="row"><button id="cf" disabled>${t("Confirm answer")}</button></div>`,
+    const t0=gframe(m,`<div class="mid"><div><div class="hz">${esc(m.w.h)}</div><p class="py">${esc(m.w.p)}</p></div></div><div class="opts">${m.opts.map((x,i)=>`<button class="opt" data-i="${i}">${esc(mnx(m.optsMt&&m.optsMt[i],x))}</button>`).join("")}</div><div class="row"><button id="cf" disabled>${t("Confirm answer")}</button></div>`,
       ()=>submit({pick,ms:m.lim*1000}));
     const bs=[...app.querySelectorAll(".opt")];
     bs.forEach(b=>b.onclick=()=>{pick=+b.dataset.i;bs.forEach(x=>x.classList.toggle("on",x==b));$("#cf").disabled=false});
@@ -174,7 +174,7 @@ function gq(m){
   }
   if(m.type=="listen"){
     let pick=-1;const hz=m.sub=="hanzi";
-    const t0=gframe(m,`<div class="mid"><button class="listenbig" id="lsn"><span>🔊</span><b>${t("Tap to listen")}</b></button></div><div id="lq" hidden><p class="mn">${t(hz?"Which hanzi did you hear?":"What does it mean?")}</p><div class="opts">${m.opts.map((x,i)=>`<button class="opt${hz?" hzopt":""}" data-i="${i}">${esc(x)}</button>`).join("")}</div><div class="row"><button id="cf" disabled>${t("Confirm answer")}</button></div></div>`,
+    const t0=gframe(m,`<div class="mid"><button class="listenbig" id="lsn"><span>🔊</span><b>${t("Tap to listen")}</b></button></div><div id="lq" hidden><p class="mn">${t(hz?"Which hanzi did you hear?":"What does it mean?")}</p><div class="opts">${m.opts.map((x,i)=>`<button class="opt${hz?" hzopt":""}" data-i="${i}">${esc(hz?x:mnx(m.optsMt&&m.optsMt[i],x))}</button>`).join("")}</div><div class="row"><button id="cf" disabled>${t("Confirm answer")}</button></div></div>`,
       ()=>submit({pick,ms:m.lim*1000}));
     $("#lsn").onclick=()=>{say(m.w.h);$("#lq").hidden=false;$("#lsn b").textContent=t("Listen again")};
     const bs=[...app.querySelectorAll(".opt")];
@@ -184,7 +184,7 @@ function gq(m){
   }
   if(m.type=="arrange"){
     const ord=[];
-    const t0=gframe(m,`<p class="mn">${esc(m.w.m)}</p><p class="py">${esc(m.w.p)}</p><div class="pl" id="ar" style="min-height:56px;border-bottom:2px solid var(--line)"></div><div class="pl" id="pool"></div><div class="row"><button id="cf" disabled>${t("Confirm answer")}</button></div>`,
+    const t0=gframe(m,`<p class="mn">${esc(mnx(m.w.mt,m.w.m))}</p><p class="py">${esc(m.w.p)}</p><div class="pl" id="ar" style="min-height:56px;border-bottom:2px solid var(--line)"></div><div class="pl" id="pool"></div><div class="row"><button id="cf" disabled>${t("Confirm answer")}</button></div>`,
       ()=>submit({ord,ms:m.lim*1000}));
     const draw=()=>{
       $("#ar").innerHTML=ord.map((k,j)=>`<button class="ghost hz-s" data-r="${j}">${esc(m.toks[k])}</button>`).join("");
@@ -198,7 +198,7 @@ function gq(m){
     return;
   }
   const P={done:0,total:0,miss:0};
-  const t0=gframe(m,`<p class="py">${esc(m.w.p)}</p><p class="mn">${esc(m.w.m)}</p><div class="mid"><div class="boxes" id="bx"></div></div><p id="st2" class="hint">${t("Loading characters")}</p>`,
+  const t0=gframe(m,`<p class="py">${esc(m.w.p)}</p><p class="mn">${esc(mnx(m.w.mt,m.w.m))}</p><div class="mid"><div class="boxes" id="bx"></div></div><p id="st2" class="hint">${t("Loading characters")}</p>`,
     ()=>submit({ok:false,done:P.done,total:P.total,miss:P.miss,ms:m.lim*1000}));
   const chars=[...m.w.h].filter(c=>CJK.test(c));
   if(typeof HanziWriter=="undefined"||!chars.length)return submit({ok:false,done:0,total:0,miss:0,ms:0});
@@ -241,14 +241,14 @@ function monTick(){
 }
 function res(m){
   const me=m.board.find(b=>b.id==G.id)||{};
-  app.innerHTML=`<section class="card"><h2>${G.spec?t("Scores"):me.ok?t("Correct"):me.pts?t("Partly done"):t("Not this time")}${me.pts?" +"+me.pts:""}</h2><p class="hint">${t("Answer:")} <b>${esc(m.right)}</b></p>${window.xBars?xBars(m.board.slice(0,G.spec?20:5).map(b=>({name:b.name,score:b.score,me:b.id==G.id,av:b.av}))):bd(m.board.slice(0,G.spec?20:5))}<div class="cd"><span class="hint">${t("Next question in")}</span><b id="cdn">${m.wait||6}</b></div></section>`;
+  app.innerHTML=`<section class="card"><h2>${G.spec?t("Scores"):me.ok?t("Correct"):me.pts?t("Partly done"):t("Not this time")}${me.pts?" +"+me.pts:""}</h2><p class="hint">${t("Answer:")} <b>${esc(m.rightMt?mnx(m.rightMt,m.right):m.right)}</b></p>${window.xBars?xBars(m.board.slice(0,G.spec?20:5).map(b=>({name:b.name,score:b.score,me:b.id==G.id,av:b.av}))):bd(m.board.slice(0,G.spec?20:5))}<div class="cd"><span class="hint">${t("Next question in")}</span><b id="cdn">${m.wait||6}</b></div></section>`;
   startCd(m.wait||6);
 }
 function fin(m){
   {const me0=m.board.find(b=>b.id==G.id);if(me0&&window.xScore)xScore(me0.score)}
   const ms=G.miss.filter(w=>!w.s).map(w=>({...w,l:"Missed"})),all=G.miss;
   app.innerHTML=`<section class="card"><h2>${t("Final scores")}</h2>${window.xPodium?xPodium(m.board.map(b=>({name:b.name,score:b.score,me:b.id==G.id,av:b.av})),true):bd(m.board)}
-  ${all.length?`<h3>${t("Your missed words")}</h3><ul class="miss">${all.map(w=>`<li><span class="hz-s">${esc(w.h)}</span><span>${esc(w.p)}</span><span class="hint">${esc(w.m)}</span></li>`).join("")}</ul>`:`${G.spec?"":`<p>${t("You answered everything correctly.")}</p>`}`}
+  ${all.length?`<h3>${t("Your missed words")}</h3><ul class="miss">${all.map(w=>`<li><span class="hz-s">${esc(w.h)}</span><span>${esc(w.p)}</span><span class="hint">${esc(mnx(w.mt,w.m))}</span></li>`).join("")}</ul>`:`${G.spec?"":`<p>${t("You answered everything correctly.")}</p>`}`}
   <div class="row">${ms.length?`<button id="pm">${t("Practise missed words")}</button>`:""}<button class="ghost" id="hm2">${t("Back to start")}</button></div></section>`;
   if(ms.length)$("#pm").onclick=()=>{leave(true);run("write",shuf(ms))};
   $("#hm2").onclick=()=>leave();
