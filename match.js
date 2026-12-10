@@ -9,12 +9,12 @@ const COLS=3,ROWS=6,CELLS=COLS*ROWS,SECONDS=90,MINW=6,TYPES=["h","p","m"];
 
 /* ---- terjemahan (tidak menimpa kunci yang sudah ada) ---- */
 (()=>{const add=(l,o)=>{const d=I18N[l]||(I18N[l]={});Object.keys(o).forEach(k=>{if(!(k in d))d[k]=o[k]})};
-const KEYS=["Match game","Match the hanzi, the pinyin and the meaning of each word. 90 seconds: how many sets can you clear?","Pick one hanzi, one pinyin and one meaning that belong together.","Choose decks with at least {0} words.","Time's up!","Sets matched","Mistakes","Accuracy","Best: {0}","New best!","Play again"];
+const KEYS=["Match game","Match the hanzi, the pinyin and the meaning of each word. 90 seconds: how many sets can you clear?","Pick one hanzi, one pinyin and one meaning that belong together.","Choose decks with at least {0} words.","Time's up!","Sets matched","Mistakes","Accuracy","Best: {0}","New best!","Play again","Play with friends","Friends join with the room code in the card below."];
 const T={
-id:["Game mencocokkan","Cocokkan hanzi, pinyin, dan arti dari setiap kata. 90 detik: berapa set yang bisa kamu selesaikan?","Pilih satu hanzi, satu pinyin, dan satu arti yang saling cocok.","Pilih dek dengan minimal {0} kata.","Waktu habis!","Set cocok","Kesalahan","Akurasi","Terbaik: {0}","Rekor baru!","Main lagi"],
-zh:["配对游戏","为每个词配对汉字、拼音和词义。90 秒内你能完成多少组？","选出一个汉字、一个拼音和一个词义，让它们互相匹配。","请选择至少含 {0} 个词的词库。","时间到！","配对成功","错误","正确率","最高纪录：{0}","新纪录！","再玩一次"],
-vi:["Trò chơi ghép","Ghép chữ Hán, pinyin và nghĩa của mỗi từ. 90 giây: bạn hoàn thành được bao nhiêu bộ?","Chọn một chữ Hán, một pinyin và một nghĩa khớp với nhau.","Hãy chọn bộ từ có ít nhất {0} từ.","Hết giờ!","Số bộ đã ghép","Lỗi sai","Độ chính xác","Kỷ lục: {0}","Kỷ lục mới!","Chơi lại"],
-ru:["Игра на сопоставление","Сопоставьте иероглиф, пиньинь и значение каждого слова. 90 секунд: сколько наборов вы соберёте?","Выберите иероглиф, пиньинь и значение, которые подходят друг другу.","Выберите колоды, в которых не меньше {0} слов.","Время вышло!","Собрано наборов","Ошибки","Точность","Рекорд: {0}","Новый рекорд!","Играть снова"]};
+id:["Game mencocokkan","Cocokkan hanzi, pinyin, dan arti dari setiap kata. 90 detik: berapa set yang bisa kamu selesaikan?","Pilih satu hanzi, satu pinyin, dan satu arti yang saling cocok.","Pilih dek dengan minimal {0} kata.","Waktu habis!","Set cocok","Kesalahan","Akurasi","Terbaik: {0}","Rekor baru!","Main lagi","Main bersama teman","Teman bergabung dengan kode room di kartu di bawah."],
+zh:["配对游戏","为每个词配对汉字、拼音和词义。90 秒内你能完成多少组？","选出一个汉字、一个拼音和一个词义，让它们互相匹配。","请选择至少含 {0} 个词的词库。","时间到！","配对成功","错误","正确率","最高纪录：{0}","新纪录！","再玩一次","和朋友一起玩","朋友可在下方卡片输入房间号加入。"],
+vi:["Trò chơi ghép","Ghép chữ Hán, pinyin và nghĩa của mỗi từ. 90 giây: bạn hoàn thành được bao nhiêu bộ?","Chọn một chữ Hán, một pinyin và một nghĩa khớp với nhau.","Hãy chọn bộ từ có ít nhất {0} từ.","Hết giờ!","Số bộ đã ghép","Lỗi sai","Độ chính xác","Kỷ lục: {0}","Kỷ lục mới!","Chơi lại","Chơi cùng bạn bè","Bạn bè tham gia bằng mã phòng ở thẻ bên dưới."],
+ru:["Игра на сопоставление","Сопоставьте иероглиф, пиньинь и значение каждого слова. 90 секунд: сколько наборов вы соберёте?","Выберите иероглиф, пиньинь и значение, которые подходят друг другу.","Выберите колоды, в которых не меньше {0} слов.","Время вышло!","Собрано наборов","Ошибки","Точность","Рекорд: {0}","Новый рекорд!","Играть снова","Играть с друзьями","Друзья заходят по коду комнаты в карточке ниже."]};
 Object.keys(T).forEach(l=>{const o={};KEYS.forEach((k,i)=>{o[k]=T[l][i]});add(l,o)});})();
 MODE_LABEL.match="Match game";
 
@@ -71,7 +71,7 @@ function paint(newIds){
   g.innerHTML=GM.board.map((x,i)=>cellHTML(x,i,x&&newIds&&newIds.has(x.id)?" pop":"")).join("");
   g.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>tap(+b.dataset.c));
 }
-function stat(){const e=$("#mxs");if(e)e.textContent="✓ "+GM.matches+"  ·  ✗ "+GM.miss}
+function stat(){const e=$("#mxs");if(e)e.textContent="✓ "+GM.matches+"  ·  ✗ "+GM.miss;if(GM.o.onChange)GM.o.onChange(GM.matches,GM.miss)}
 
 /* ---- jalannya game ---- */
 function tap(i){
@@ -89,7 +89,7 @@ function judge(){
   const els=idx.map(i=>$("#mxg").querySelector(`[data-c="${i}"]`));
   if(hit){
     GM.matches++;stat();
-    if(window.xRec)xRec(hit.w,true,"match");
+    if(window.xRec)xRec(hit.w,true,GM.o.mode||"match");
     els.forEach(e=>e&&e.classList.add("right"));
     setTimeout(()=>{
       if(!GM||GM.over)return;
@@ -106,7 +106,7 @@ function judge(){
   }else{
     GM.miss++;stat();
     const hw=GM.W[h.wi];
-    if(window.xRec)xRec(hw.w,false,"match");
+    if(window.xRec)xRec(hw.w,false,GM.o.mode||"match");
     GM.review.set(hw.h+"|"+hw.p,hw);
     els.forEach(e=>e&&e.classList.add("wrong","shk"));
     setTimeout(()=>{if(!GM||GM.over)return;GM.sel={h:-1,p:-1,m:-1};GM.lock=false;paint()},380);
@@ -114,9 +114,9 @@ function judge(){
 }
 function tick(){
   if(!GM||GM.over)return;
-  GM.left=Math.max(0,SECONDS-(Date.now()-GM.t0)/1000);
+  GM.left=Math.max(0,GM.sec-(Date.now()-GM.t0)/1000);
   const b=$("#mxb"),n=$("#mxt");
-  if(b)b.style.width=GM.left/SECONDS*100+"%";
+  if(b)b.style.width=GM.left/GM.sec*100+"%";
   if(n)n.textContent=Math.ceil(GM.left);
   if(GM.left<=0)finish();
 }
@@ -125,13 +125,16 @@ function stop(){if(GM){GM.over=true;clearInterval(GM.iv)}}
 function start(pool){
   const W=wordsOf(pool);
   if(W.length<MINW){alert(t("Choose decks with at least {0} words.",MINW));return}
+  begin(W,{},pool);
+}
+function begin(W,o,pool){
   stop();
-  GM={pool,W,order:shuf(W.map((_,i)=>i)),cur:0,board:Array(CELLS).fill(null),q:[],sel:{h:-1,p:-1,m:-1},serial:0,
-      matches:0,miss:0,review:new Map(),lock:false,over:false,t0:Date.now(),left:SECONDS};
+  GM={pool,W,o,sec:o.sec||SECONDS,order:shuf(W.map((_,i)=>i)),cur:0,board:Array(CELLS).fill(null),q:[],sel:{h:-1,p:-1,m:-1},serial:0,
+      matches:0,miss:0,review:new Map(),lock:false,over:false,t0:Date.now()};
   newBoard();
-  app.innerHTML=`<div class="bar"><button class="ghost" id="mxq">${t("Quit")}</button><span id="mxs"></span><div class="prog"><i id="mxb" style="width:100%"></i></div><span id="mxt">${SECONDS}</span></div>
-  <section class="card q"><p class="hint" style="margin:0 0 6px;text-align:center">${t("Pick one hanzi, one pinyin and one meaning that belong together.")}</p><div class="mxg" id="mxg"></div></section>`;
-  $("#mxq").onclick=()=>{if(askQuit()){stop();home()}};
+  app.innerHTML=`<div class="bar"><button class="ghost" id="mxq">${t("Quit")}</button><span id="mxs"></span><div class="prog"><i id="mxb" style="width:100%"></i></div><span id="mxt">${GM.sec}</span></div>
+  <section class="card q"><div class="hint" id="mxlive" style="margin:0 0 6px;text-align:center;min-height:1.3em">${o.versus?"":t("Pick one hanzi, one pinyin and one meaning that belong together.")}</div><div class="mxg" id="mxg"></div></section>`;
+  $("#mxq").onclick=()=>{if(askQuit()){stop();if(o.versus&&o.onQuit)o.onQuit();else home()}};
   stat();paint();
   GM.iv=setInterval(tick,200);
 }
@@ -139,6 +142,7 @@ function finish(){
   if(!GM||GM.over)return;
   const g=GM;stop();
   const total=g.matches+g.miss,acc=total?Math.round(g.matches/total*100):0;
+  if(g.o.versus){if(g.matches>0&&window.xSnd)xSnd(true);g.o.onEnd&&g.o.onEnd({matches:g.matches,miss:g.miss,acc,review:[...g.review.values()].map(x=>({h:x.h,p:x.p,m:x.m}))});return}
   const best=getJ("zw-matchbest")||0,isBest=g.matches>best;
   if(isBest)setJ("zw-matchbest",g.matches);
   const rv=[...g.review.values()];
@@ -152,7 +156,10 @@ function finish(){
 }
 
 /* ---- kartu di tab Play + alur pilih dek ---- */
-const card=()=>`<section class="card c-match"><h2>${t("Match game")}</h2><p class="hint" style="margin:0">${t("Match the hanzi, the pinyin and the meaning of each word. 90 seconds: how many sets can you clear?")}</p><div class="row"><button id="mxgo">${t("Start")}</button></div></section>`;
+window.mxRun=(words,o)=>{const W=wordsOf(words);if(W.length<MINW)return false;begin(W,o||{},words);return true};
+window.mxStop=stop;
+window.mxLive=html=>{const e=$("#mxlive");if(e)e.innerHTML=html};
+const card=()=>`<section class="card c-match"><h2>${t("Match game")}</h2><p class="hint" style="margin:0">${t("Match the hanzi, the pinyin and the meaning of each word. 90 seconds: how many sets can you clear?")}</p><div class="row"><button id="mxgo">${t("Start")}</button><button class="ghost" id="mxhost">${t("Play with friends")}</button></div><p class="hint" style="margin:8px 0 0">${t("Friends join with the room code in the card below.")}</p></section>`;
 const _mc=window.mpCard,_mb=window.mpBind;
 window.mpCard=()=>card()+(_mc?_mc():"");
 window.mpBind=()=>{
@@ -161,6 +168,10 @@ window.mpBind=()=>{
   b.onclick=()=>{
     if(!allWords().length){alert(t("Select at least one lesson that has words."));return}
     pickDecks("mat");
+  };
+  $("#mxhost").onclick=()=>{
+    if(!allWords().length){alert(t("Select at least one lesson that has words."));return}
+    if(window.mpMatchHost)mpMatchHost();
   };
 };
 const _pc=pickCount;
