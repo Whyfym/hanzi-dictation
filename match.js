@@ -71,7 +71,7 @@ function paint(newIds){
   g.innerHTML=GM.board.map((x,i)=>cellHTML(x,i,x&&newIds&&newIds.has(x.id)?" pop":"")).join("");
   g.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>tap(+b.dataset.c));
 }
-function stat(){const e=$("#mxs");if(e)e.textContent="✓ "+GM.matches+"  ·  ✗ "+GM.miss;if(GM.o.onChange)GM.o.onChange(GM.matches,GM.miss)}
+function stat(){const e=$("#mxs");if(e)e.textContent="✓ "+GM.matches+"  ·  ✗ "+GM.miss;if(GM.o.onChange)GM.o.onChange(GM.matches,GM.miss,[...GM.review.values()].map(x=>({h:x.h,p:x.p,m:x.m})))}
 
 /* ---- jalannya game ---- */
 function tap(i){
@@ -130,7 +130,7 @@ function start(pool){
 function begin(W,o,pool){
   stop();
   GM={pool,W,o,sec:o.sec||SECONDS,order:shuf(W.map((_,i)=>i)),cur:0,board:Array(CELLS).fill(null),q:[],sel:{h:-1,p:-1,m:-1},serial:0,
-      matches:0,miss:0,review:new Map(),lock:false,over:false,t0:Date.now()};
+      matches:(o.resume&&o.resume.matches)||0,miss:(o.resume&&o.resume.miss)||0,review:new Map(((o.resume&&o.resume.review)||[]).map(x=>[x.h+"|"+x.p,x])),lock:false,over:false,t0:Date.now()};
   newBoard();
   app.innerHTML=`<div class="bar"><button class="ghost" id="mxq">${t("Quit")}</button><span id="mxs"></span><div class="prog"><i id="mxb" style="width:100%"></i></div><span id="mxt">${GM.sec}</span></div>
   <section class="card q"><div class="hint" id="mxlive" style="margin:0 0 6px;text-align:center;min-height:1.3em">${o.versus?"":t("Pick one hanzi, one pinyin and one meaning that belong together.")}</div><div class="mxg" id="mxg"></div></section>`;
