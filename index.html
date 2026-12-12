@@ -99,6 +99,8 @@ async function boot(){
     SB.auth.onAuthStateChange((ev,sess)=>{user=sess?sess.user:null;if(ev=="SIGNED_OUT"||(ev=="SIGNED_IN"&&onLogin))route();if(ev=="SIGNED_IN"&&window.xPull)xPull()});
   }
   route();
+  const resumeRoom=()=>{if(!roomPending&&(user||guest)&&window.mpResume)mpResume()};
+  document.readyState=="complete"?resumeRoom():window.addEventListener("load",resumeRoom,{once:true});
   if(user&&window.xPull)xPull();
 }
 let authTab="in";
