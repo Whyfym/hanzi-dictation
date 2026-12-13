@@ -49,6 +49,13 @@ function nextCard(){
   return{c,type,truth,shown};
 }
 
+function bindSwipe(d,onAns,locked){
+  let sx=null;
+  d.onpointerdown=e=>{if(locked&&locked())return;sx=e.clientX;d.style.transition="none";try{d.setPointerCapture(e.pointerId)}catch(x){}};
+  d.onpointermove=e=>{if(sx==null)return;const dx=e.clientX-sx;d.style.transform=`translateX(${dx}px) rotate(${dx/25}deg)`};
+  d.onpointerup=e=>{if(sx==null)return;const dx=e.clientX-sx;sx=null;d.style.transition="";d.style.transform="";if(Math.abs(dx)>70)onAns(dx>0)};
+  d.onpointercancel=()=>{sx=null;d.style.transition="";d.style.transform=""};
+}
 function show(){
   if(!GM||GM.over)return;
   const k=GM.card=nextCard(),d=$("#dcd");if(!d)return;
@@ -109,12 +116,7 @@ function start(pool){
   $("#dcq").onclick=()=>{if(askQuit()){stop();home()}};
   GM.kh=e=>{if(e.key=="ArrowRight")answer(true);else if(e.key=="ArrowLeft")answer(false)};
   document.addEventListener("keydown",GM.kh);
-  /* geser kartu */
-  const d=$("#dcd");let sx=null;
-  d.onpointerdown=e=>{if(GM.lock)return;sx=e.clientX;d.style.transition="none";try{d.setPointerCapture(e.pointerId)}catch(x){}};
-  d.onpointermove=e=>{if(sx==null)return;const dx=e.clientX-sx;d.style.transform=`translateX(${dx}px) rotate(${dx/25}deg)`};
-  const rel=e=>{if(sx==null)return;const dx=e.clientX-sx;sx=null;d.style.transition="";d.style.transform="";if(Math.abs(dx)>70)answer(dx>0)};
-  d.onpointerup=rel;d.onpointercancel=()=>{sx=null;d.style.transition="";d.style.transform=""};
+  bindSwipe($("#dcd"),answer,()=>GM.lock);
   show();
   GM.iv=setInterval(tick,50);
 }
@@ -134,8 +136,35 @@ function finish(){
   if(g.right>0&&window.xSnd)xSnd(true);
 }
 
+/* ---- tampilan kartu untuk mode bersama teman (dipanggil dari multiplayer.js) ---- */
+const stmt=m=>m.type=="p"?m.shown:mnx(m.shownMt,m.shown);
+window.dcUI={
+  stmt,
+  card:(h,type,text)=>`<div class="hz">${esc(h)}</div><p class="hint" style="margin:6px 0 0">${t(type=="p"?"Pinyin":"Meaning")}</p><p class="dcst">${esc(text)}</p>`,
+  qScreen(m){
+    return `<div class="bar"><span>${t("Round {0} of {1}",m.round,m.rounds)} · ${t("Question {0} of {1}",m.qn,m.n)}</span><div class="prog"><i id="tb" style="width:100%"></i></div><span id="tt">${m.lim}</span></div>
+    <section class="card q"><div class="dcd" id="dcd">${this.card(m.h,m.type,stmt(m))}<p class="dcx" id="dcx">&nbsp;</p></div>
+    <div class="dcb2"><button id="dcn">✗ ${t("False")}</button><button id="dcy">✓ ${t("True")}</button></div><p class="hint" id="dcw" style="text-align:center;min-height:1.3em;margin:8px 0 0"></p></section>`;
+  },
+  bind(onAns){
+    this.unbind();let done=false;
+    const go=v=>{if(done)return;done=true;onAns(v)};
+    bindSwipe($("#dcd"),go,()=>done);
+    $("#dcy").onclick=()=>go(true);$("#dcn").onclick=()=>go(false);
+    this.kh=e=>{if(e.key=="ArrowRight")go(true);else if(e.key=="ArrowLeft")go(false)};
+    document.addEventListener("keydown",this.kh);
+  },
+  unbind(){if(this.kh){document.removeEventListener("keydown",this.kh);this.kh=null}},
+  mark(val){
+    const y=$("#dcy"),n=$("#dcn"),w=$("#dcw");
+    if(y)y.disabled=true;if(n)n.disabled=true;
+    const b=val?y:n;if(b)b.style.outline="3px solid var(--ink)";
+    if(w)w.textContent=t("Answer sent")+" · "+t("Waiting for the other players.");
+  }
+};
+
 /* ---- kartu di tab Play (setelah kartu Match) + alur pilih dek ---- */
-const card=()=>`<section class="card c-dcr"><h2>${t(TITLE)}</h2><p class="hint" style="margin:0">${t("Is the pinyin or meaning shown the right one for this hanzi? Swipe right for true, left for false. 60 seconds: build a combo for more points.")}</p><div class="row"><button id="dcgo">${t("Start")}</button></div></section>`;
+const card=()=>`<section class="card c-dcr"><h2>${t(TITLE)}</h2><p class="hint" style="margin:0">${t("Is the pinyin or meaning shown the right one for this hanzi? Swipe right for true, left for false. 60 seconds: build a combo for more points.")}</p><div class="row"><button id="dcgo">${t("Start")}</button><button class="ghost" id="dcfr">${t("Play with friends")}</button></div><p class="hint" style="margin:8px 0 0">${t("Friends join with the room code in the card below.")}</p></section>`;
 const _mc=window.mpCard,_mb=window.mpBind;
 window.mpCard=()=>{const h=_mc?_mc():"",i=h.indexOf("</section>");return i<0?card()+h:h.slice(0,i+10)+card()+h.slice(i+10)};
 window.mpBind=()=>{
@@ -144,6 +173,10 @@ window.mpBind=()=>{
   b.onclick=()=>{
     if(!allWords().length){alert(t("Select at least one lesson that has words."));return}
     pickDecks("dcr");
+  };
+  $("#dcfr").onclick=()=>{
+    if(!allWords().length){alert(t("Select at least one lesson that has words."));return}
+    if(window.mpDcrHost)mpDcrHost();
   };
 };
 const _pc=pickCount;
