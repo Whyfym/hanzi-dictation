@@ -6,7 +6,7 @@ document.head.append(st);
 let G=null;
 const rid=()=>{try{let i=sessionStorage.getItem("hz-id");if(!i){i=Math.random().toString(36).slice(2,10);sessionStorage.setItem("hz-id",i)}return i}catch(e){return Math.random().toString(36).slice(2,10)}};
 const send=p=>G.ch.send({type:"broadcast",event:"m",payload:p});
-const all=()=>Object.entries(G.ch.presenceState()).map(([id,v])=>({id,name:v[0].name,host:!!v[0].host,av:v[0].av||"",spec:!!v[0].spec,kind:v[0].kind||"",sec:v[0].sec||0}));
+const all=()=>Object.entries(G.ch.presenceState()).map(([id,v])=>({id,name:v[0].name,host:!!v[0].host,av:v[0].av||"",spec:!!v[0].spec,kind:v[0].kind||"",sec:v[0].sec||0,rounds:v[0].rounds||0}));
 const players=()=>all().filter(p=>!p.spec);
 const bd=b=>`<ol class="miss">${b.map((x,i)=>`<li>${i+1}. ${esc(x.name)} <span class="hint">${x.score}</span></li>`).join("")}</ol>`;
 const speed=(ms,lim)=>Math.max(0,1-ms/(lim*1000));
@@ -26,7 +26,7 @@ const sset=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const sdel=()=>{try{localStorage.removeItem(SK);localStorage.removeItem(SKS)}catch(e){}};
 function snap(){
   const o={code:G.code,name:G.name,host:G.host,id:G.id,t:Date.now(),on:!!G.on,ended:!!G.ended,miss:G.miss,known:G.known||{},lastA:G.lastA||null,mxrid:G.mxrid||null,mxsave:G.mxsave||null};
-  if(G.host)Object.assign(o,{score:G.score,qs:G.qs||null,qi:G.qi,qmsg:G.qmsg||null,qci:G.qci,qt:G.qt,qlim:G.qlim,live:!!G.live,lastRes:G.lastRes||null,mxmsg:G.mxmsg||null,mxt0:G.mxt0||0});
+  if(G.host)Object.assign(o,{score:G.score,qs:G.qs||null,qi:G.qi,qmsg:G.qmsg||null,qci:G.qci,qt:G.qt,qlim:G.qlim,live:!!G.live,lastRes:G.lastRes||null,mxmsg:G.mxmsg||null,mxt0:G.mxt0||0,dcs:G.dcs||null});
   return o;
 }
 const sessSave=()=>{if(G)sset(SK,snap())};
@@ -96,7 +96,7 @@ function connect(code,name,host,s,rs){
   G.ch=G.sb.channel("hz-"+code,{config:{broadcast:{self:true},presence:{key:G.id}}});
   G.ch.on("broadcast",{event:"m"},({payload})=>onMsg(payload)).on("presence",{event:"sync"},sync).on("presence",{event:"join"},onJoin)
     .subscribe(status=>{
-      if(status==="SUBSCRIBED"){G.ch.track({name,host,spec:G.spec,av:window.myAvatar?myAvatar():"",kind:s&&s.kind||"",sec:s&&s.sec||0});
+      if(status==="SUBSCRIBED"){G.ch.track({name,host,spec:G.spec,av:window.myAvatar?myAvatar():"",kind:s&&s.kind||"",sec:s&&s.sec||0,rounds:s&&s.rounds||0});
         sessSave();G.hb=setInterval(sessSave,10000);
         if(rs){restore(rs);return}
         lobby();
@@ -110,6 +110,7 @@ function restore(rs){
   setTimeout(()=>{if(G&&!G.hgt)ban(null)},1500);
   if(G.host){
     Object.assign(G,{qs:rs.qs||null,qi:rs.qi,qmsg:rs.qmsg||null,qci:rs.qci,qt:rs.qt,qlim:rs.qlim,lastRes:rs.lastRes||null,mxmsg:rs.mxmsg||null,mxt0:rs.mxt0||0});
+    if(rs.dcs){G.lastRes=rs.lastRes||null;dcResume(rs);return}
     if(rs.mxmsg){hostResumeMx(rs);return}
     if(rs.on&&rs.qs&&G.s&&G.s.kind!="match"){
       if(rs.ended&&rs.lastRes){G.rep=true;onMsg(rs.lastRes);return}
@@ -143,11 +144,14 @@ function onJoin({key}){
   if(!G||key===G.id)return;
   if(G.host&&G.live){const rem=Math.max(3,Math.ceil(G.qmsg.lim-(Date.now()-G.qt)/1000));send({...G.qmsg,lim:rem,resume:true})}
   else if(G.host&&G.mxlive&&G.mxmsg){const rem=Math.min(G.mxmsg.sec,Math.ceil(G.mxmsg.sec-(Date.now()-G.mxt0)/1000));if(rem>=3)send({...G.mxmsg,sec:rem})}
+  else if(G.host&&G.dcs&&G.dclive&&G.dcqm){const rem=Math.max(2,Math.ceil(G.dcs.lim-(Date.now()-G.dcs.qt)/1000));send({...G.dcqm,lim:rem,resume:true})}
+  else if(G.host&&G.dcs&&G.dcs.step=="break"&&G.dcs.sum){const rem=Math.ceil(dcBreak()-(Date.now()-G.dcs.b0)/1000);if(rem>0)send({...G.dcs.sum,wait:rem})}
   else if(G.host&&G.ended&&G.lastRes)send(G.lastRes);
   if(G.mxlast&&G.mxrid)send(G.mxlast);
 }
 function leave(quiet){
   if(window.mxStop)mxStop();
+  if(window.dcUI)dcUI.unbind();
   sdel();ban(null);
   if(G){try{G.ch.unsubscribe();G.sb.removeAllChannels()}catch(e){}clearTimeout(G.tm);clearTimeout(G.mxd);clearTimeout(G.hgt);clearInterval(G.hgi);clearInterval(G.hb);clearInterval(G.iv);clearInterval(G.cdi);G=null}
   if(!quiet)home();
@@ -160,13 +164,13 @@ function sync(){
 }
 function lobby(){
   if(!G||G.on)return;
-  const ps=players(),hpl=all().find(p=>p.host),isMx=!!(hpl&&hpl.kind=="match");
-  app.innerHTML=`<section class="card q"><p class="hint">${t("Room code")}</p><div class="code">${G.code}</div>${isMx?`<p class="hint"><b>${t("Match game")}</b> · ${hpl.sec} ${t("seconds")}</p>`:""}${G.host?`<div id="qr" class="qr"></div>`:""}
+  const ps=players(),hpl=all().find(p=>p.host),isMx=!!(hpl&&hpl.kind=="match"),isDc=!!(hpl&&hpl.kind=="dcr");
+  app.innerHTML=`<section class="card q"><p class="hint">${t("Room code")}</p><div class="code">${G.code}</div>${isMx?`<p class="hint"><b>${t("Match game")}</b> · ${hpl.sec} ${t("seconds")}</p>`:""}${isDc?`<p class="hint"><b>${t("Duì Cuò Rush")}</b> · ${hpl.rounds} ${t("Rounds")}</p>`:""}${G.host?`<div id="qr" class="qr"></div>`:""}
   <p class="hint">${G.host?t("Share this code with your classmates, then start."):t("Waiting for the host to start.")}</p>
   <div class="pl">${ps.map(p=>`<span class="chip">${avHTML(p.av,p.name,"sm")}${esc(p.name)}</span>`).join("")}</div>
   <div class="row">${G.host?`<button id="gs" ${players().length?"":"disabled"}>${t("Start game")}</button>`:""}<button class="ghost" id="lv">${t("Leave")}</button></div></section>`;
   $("#lv").onclick=()=>leave();
-  if(G.host){$("#gs").onclick=G.s&&G.s.kind=="match"?mxHostStart:()=>hostRun();if(window.qrcode&&$("#qr")){try{const q=qrcode(0,"M");q.addData(location.origin+location.pathname+"?room="+G.code);q.make();$("#qr").innerHTML=q.createSvgTag({cellSize:5,margin:2,scalable:true})}catch(e){}}}
+  if(G.host){$("#gs").onclick=G.s&&G.s.kind=="match"?mxHostStart:G.s&&G.s.kind=="dcr"?dcHostStart:()=>hostRun();if(window.qrcode&&$("#qr")){try{const q=qrcode(0,"M");q.addData(location.origin+location.pathname+"?room="+G.code);q.make();$("#qr").innerHTML=q.createSvgTag({cellSize:5,margin:2,scalable:true})}catch(e){}}}
 }
 
 async function hostRun(rz){
@@ -241,9 +245,10 @@ async function hostRun(rz){
 function onMsg(m){
   if(!G)return;
   if(m.t=="a"){
-    if(G.host&&G.cur&&m.i===G.cur.i&&!G.cur.ans[m.id]){G.cur.ans[m.id]=m;if(G.spec)monTick();
+    if(G.host&&G.cur&&m.i===G.cur.i&&!G.cur.ans[m.id]){G.cur.ans[m.id]=m;if(G.spec){G.dcs?dcMonTick():monTick()}
       if(Object.keys(G.cur.ans).length>=players().length){clearTimeout(G.tm);G.done&&G.done()}}
-  }else if(m.t=="mx"){mxStart(m)}else if(m.t=="ms"){mxScore(m)}else if(m.t=="pre"){G.on=true;pre(m)}else if(m.t=="q"){
+  }else if(m.t=="mx"){mxStart(m)}else if(m.t=="ms"){mxScore(m)}else if(m.t=="pre"){G.on=true;G.ended=false;G.finShown=false;G.dcRound=0;G.dq=null;G.dvI=-1;G.lastA=null;pre(m)}
+  else if(m.t=="dq"){dcOnQ(m)}else if(m.t=="dv"){dcOnV(m)}else if(m.t=="dsum"){dcOnSum(m)}else if(m.t=="dend"){dcOnEnd(m)}else if(m.t=="q"){
     if(G.q&&G.q.i===m.i){if(m.resume&&G.lastA&&G.lastA.i===m.i)send(G.lastA);return}
     clearInterval(G.cdi);G.on=true;G.q=m;G.sent=false;sessSave();
     if(G.lastA&&G.lastA.i===m.i&&!G.spec){G.sent=true;ansWait();send(G.lastA);return}
@@ -472,5 +477,199 @@ function mxMon(sec){
     if(left<=0){clearInterval(G.iv);const bt=$("#mxbt");if(bt){bt.innerHTML=`<button id="mxag">${t("Play again")}</button><button class="ghost" id="mxlv">${t("Leave")}</button>`;$("#mxag").onclick=mxHostStart;$("#mxlv").onclick=()=>leave()}}
   },250);
   mxRefresh();
+}
+
+/* ===== Duì Cuò Rush bersama teman =====
+   Host memilih dek, jumlah ronde, dan waktu per soal. Tiap ronde = 5 soal benar/salah yang sama untuk semua
+   pemain (host mengirim satu soal, semua menjawab, lalu jawaban benar ditampilkan). Antar ronde ada jeda
+   10 detik berisi skor sementara. Host boleh ikut bermain atau hanya memantau (melihat soal + kunci jawaban,
+   siapa yang sudah menjawab, dan skor sementara tiap ronde). */
+(()=>{const add=(l,o)=>{const d=I18N[l]||(I18N[l]={});Object.keys(o).forEach(k=>{if(!(k in d))d[k]=o[k]})};
+const KEYS=["Rounds","Round {0} of {1}","Round {0} complete","Next round in","Round points","Questions of this round","The statement is true","The statement is false","Seconds per question","Each round has 5 true/false questions, with a 10-second break between rounds."];
+const T={
+id:["Ronde","Ronde {0} dari {1}","Ronde {0} selesai","Ronde berikutnya dalam","Poin ronde","Soal di ronde ini","Pernyataan benar","Pernyataan salah","Detik per soal","Setiap ronde berisi 5 soal benar/salah, dengan jeda 10 detik antar ronde."],
+zh:["回合数","第 {0} / {1} 回合","第 {0} 回合结束","下一回合倒计时","本回合得分","本回合题目","该说法正确","该说法错误","每题秒数","每回合 5 道判断题，回合之间休息 10 秒。"],
+vi:["Số vòng","Vòng {0}/{1}","Hết vòng {0}","Vòng tiếp theo sau","Điểm vòng","Câu hỏi của vòng này","Phát biểu đúng","Phát biểu sai","Số giây mỗi câu","Mỗi vòng có 5 câu đúng/sai, nghỉ 10 giây giữa các vòng."],
+ru:["Раунды","Раунд {0} из {1}","Раунд {0} завершён","Следующий раунд через","Очки раунда","Вопросы раунда","Утверждение верно","Утверждение неверно","Секунд на вопрос","В каждом раунде 5 вопросов «верно/неверно», между раундами перерыв 10 секунд."]};
+Object.keys(T).forEach(l=>{const o={};KEYS.forEach((k,i)=>{o[k]=T[l][i]});add(l,o)});})();
+const DC_N=5,dcBreak=()=>window.DC_BREAK||10,dcGap=()=>window.DC_GAP||1700,dcSleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+function dcHostSetup(){
+  const chosen=new Set(HS.names||[...sel]);
+  app.innerHTML=`<section class="card"><h2>${t("Duì Cuò Rush")} · ${t("Game settings")}</h2>
+  <p class="hint" style="margin:0 0 6px">${t("Each round has 5 true/false questions, with a 10-second break between rounds.")}</p>
+  <label class="ls">${t("Rounds")} <input type="number" id="dcr" value="3" min="1" max="20" style="width:70px"></label>
+  <label class="ls">${t("Seconds per question")} <input type="number" id="dcl" value="5" min="3" max="10" style="width:70px"></label>
+  <label class="ls"><input type="checkbox" id="hp" checked> ${t("I will play too")}</label><p class="hint" style="margin:0 0 6px">${t("If off, you only monitor the scores.")}</p>
+  <h3>${t("Choose decks")}</h3>${deckTools()}<div class="dlist">${deckList("all",chosen,"data-hd")}</div>
+  <div class="row"><button id="go">${t("Create room")}</button><button class="ghost" id="bk">${t("Back")}</button></div></section>`;
+  bindDeckTools();$("#bk").onclick=home;
+  $("#go").onclick=()=>{
+    const ns=new Set([...app.querySelectorAll("[data-hd]:checked")].map(x=>x.dataset.hd));
+    if(!ns.size){alert(t("Select at least one deck."));return}
+    HS.names=[...ns];
+    const ws=dedupe(allWords().filter(w=>ns.has(w.l)));
+    if(ws.length<6){alert(t("Choose decks with at least {0} words.",6));return}
+    const name=(displayName()||prompt("Your nickname","Host")||"Host").slice(0,14);
+    connect(String(100000+Math.floor(Math.random()*900000)),name,true,{kind:"dcr",rounds:Math.max(1,Math.min(20,Math.floor(+$("#dcr").value)||3)),lim:Math.max(3,Math.min(10,Math.floor(+$("#dcl").value)||5)),hp:$("#hp").checked,ws});
+  };
+}
+window.mpDcrHost=dcHostSetup;
+
+function dcGen(s){
+  const pool=shuf(s.ws.slice()).slice(0,120).map(w=>({h:w.h,p:w.p,m:w.m,mt:w.mt||null,l:w.l||""})),total=s.rounds*DC_N,qs=[];
+  let order=shuf(pool.map((_,i)=>i)),cur=0;
+  for(let k=0;k<total;k++){
+    if(cur>=order.length){order=shuf(order);cur=0}
+    const wi=order[cur++],w=pool[wi],type=Math.random()<.5?"p":"m";
+    let truth=Math.random()<.5,oi=-1;
+    if(!truth){
+      const cand=pool.map((o,i)=>i).filter(i=>i!=wi&&pool[i].h!==w.h&&pool[i][type]!==w[type]);
+      let pick=cand;
+      if(type=="p"){const n=[...w.h].length,same=cand.filter(i=>[...pool[i].h].length==n);if(same.length)pick=same}
+      if(pick.length)oi=pick[Math.random()*pick.length|0];else truth=true;
+    }
+    qs.push({wi,type,truth,oi});
+  }
+  return{pool,qs};
+}
+function dcHostStart(){
+  if(!G||!G.host||!G.s||G.s.kind!="dcr")return;
+  const s=G.s,g=dcGen(s);
+  G.dcs={pool:g.pool,qs:g.qs,rounds:s.rounds,lim:s.lim,score:{},combo:{},rscore:{},stat:[],i:0,step:"q",qt:0,qlive:false,b0:0,sum:null,last:false};
+  G.ended=false;G.finShown=false;G.dcRound=0;G.running=false;G.lastRes=null;G.dclive=false;
+  sessSave();
+  send({t:"pre",wait:4});
+  setTimeout(()=>{if(G&&G.dcs&&!G.running&&G.dcs.i==0&&G.dcs.step=="q"&&!G.dcs.qlive)dcRun()},4000);
+}
+function dcResume(rs){
+  const D=G.dcs=rs.dcs;G.on=true;G.running=false;
+  if(rs.ended&&D.last&&D.sum){G.rep=true;G.lastRes=D.sum;G.ended=true;onMsg(D.sum);return}
+  waitScr();
+  if(D.step=="break"&&D.sum){const rem=Math.ceil(dcBreak()-(Date.now()-D.b0)/1000);if(rem>0)send({...D.sum,wait:rem})}
+  dcRun();
+}
+async function dcRun(){
+  if(!G||!G.dcs||G.running)return;
+  G.running=true;
+  const D=G.dcs,total=D.qs.length;
+  try{
+    while(G&&D.i<total){
+      const i=D.i;
+      if(D.step=="q"){await dcAsk(D,i);if(!G)return;D.step="gap";sessSave()}
+      if(D.step=="gap"){await dcSleep(dcGap());if(!G)return;D.step=(i+1)%DC_N==0?"sum":"next";sessSave()}
+      if(D.step=="sum"){
+        const last=i==total-1;D.sum=dcSummary(D,i,last);D.last=last;
+        if(last){G.lastRes=D.sum;G.ended=true;sessSave();send(D.sum);return}
+        D.step="break";D.b0=Date.now();sessSave();send({...D.sum,wait:dcBreak()});
+      }
+      if(D.step=="break"){await dcSleep(Math.max(0,dcBreak()*1000-(Date.now()-D.b0)));if(!G)return;D.rscore={};D.step="next";sessSave()}
+      if(D.step=="next"){D.i++;D.step="q";D.qlive=false;D.qt=0;sessSave()}
+    }
+  }finally{if(G)G.running=false}
+}
+async function dcAsk(D,i){
+  const q=D.qs[i],w=D.pool[q.wi],sw=q.truth?w:D.pool[q.oi],lim=D.lim;
+  let remain=lim,again=false;
+  if(D.qlive&&D.qt){remain=Math.max(2,Math.ceil(lim-(Date.now()-D.qt)/1000));again=true}
+  else{D.qt=Date.now();D.qlive=true}
+  const qm={t:"dq",i,round:Math.floor(i/DC_N)+1,rounds:D.rounds,qn:i%DC_N+1,n:DC_N,lim,h:w.h,type:q.type,shown:sw[q.type],shownMt:q.type=="m"?(sw.mt||null):null};
+  G.dcqm=qm;G.cur={i,ans:{}};G.dclive=true;sessSave();
+  send({...qm,lim:remain,resume:again});
+  await new Promise(r=>{G.done=r;G.tm=setTimeout(r,(remain+1.5)*1000)});
+  if(!G)return;
+  G.dclive=false;D.qlive=false;
+  const present=players(),known=G.known;present.forEach(p=>{known[p.id]={name:p.name,av:p.av}});
+  const ids=[...new Set([...present.map(p=>p.id),...Object.keys(D.score)])],res={};let c=0;
+  ids.forEach(id=>{
+    const a=G.cur.ans[id];let ok=false,pts=0;
+    if(a&&a.val===q.truth){ok=true;D.combo[id]=(D.combo[id]||0)+1;pts=100+Math.round(100*speed(a.ms,lim))+Math.min(D.combo[id]-1,5)*20;c++}
+    else D.combo[id]=0;
+    D.score[id]=(D.score[id]||0)+pts;D.rscore[id]=(D.rscore[id]||0)+pts;
+    res[id]={ok,pts,v:a?a.val:null};
+  });
+  D.stat[i]={c,n:ids.length};
+  sessSave();
+  send({t:"dv",i,truth:q.truth,type:q.type,w:{h:w.h,p:w.p,m:w.m,mt:w.mt||null,l:w.l||""},right:w[q.type],rightMt:q.type=="m"?(w.mt||null):null,res});
+}
+function dcSummary(D,i,last){
+  const r=Math.floor(i/DC_N)+1,base=(r-1)*DC_N,known=G.known;
+  const qs=D.qs.slice(base,base+DC_N).map((q,k)=>{
+    const w=D.pool[q.wi],sw=q.truth?w:D.pool[q.oi],st=D.stat[base+k]||{c:0,n:0};
+    return{h:w.h,type:q.type,shown:sw[q.type],shownMt:q.type=="m"?(sw.mt||null):null,truth:q.truth,right:w[q.type],rightMt:q.type=="m"?(w.mt||null):null,c:st.c,n:st.n};
+  });
+  const board=Object.keys(D.score).map(id=>({id,name:(known[id]||{}).name||"?",av:(known[id]||{}).av||"",score:D.score[id],rpts:D.rscore[id]||0})).sort((a,b)=>b.score-a.score);
+  return{t:last?"dend":"dsum",round:r,rounds:D.rounds,board,qs};
+}
+
+/* ---- sisi pemain / layar ---- */
+function dcOnQ(m){
+  if(G.dq&&G.dq.i===m.i){if(m.resume&&G.lastA&&G.lastA.i===m.i&&!G.spec)send(G.lastA);return}
+  clearInterval(G.cdi);clearInterval(G.iv);G.on=true;G.dq=m;G.sent=false;sessSave();
+  if(G.spec){dcMonQ(m);return}
+  if(G.lastA&&G.lastA.i===m.i){G.sent=true;app.innerHTML=window.dcUI.qScreen(m);dcUI.mark(G.lastA.val);dcTimer(m);send(G.lastA);return}
+  app.innerHTML=window.dcUI.qScreen(m);
+  const t0=Date.now();
+  dcUI.bind(val=>{
+    if(!G||G.sent)return;G.sent=true;
+    G.lastA={t:"a",id:G.id,i:m.i,val,ms:Date.now()-t0};send(G.lastA);sessSave();dcUI.mark(val);
+  });
+  dcTimer(m);
+}
+function dcTimer(m){
+  const t0=Date.now();
+  G.iv=setInterval(()=>{const left=Math.max(0,m.lim-(Date.now()-t0)/1000),b=$("#tb"),n=$("#tt");if(b)b.style.width=left/m.lim*100+"%";if(n)n.textContent=Math.ceil(left);if(left<=0)clearInterval(G.iv)},100);
+}
+function dcOnV(m){
+  if(G.dvI===m.i)return;G.dvI=m.i;clearInterval(G.iv);G.on=true;
+  if(window.dcUI)dcUI.unbind();
+  if(G.spec){dcMonV(m);return}
+  const me=m.res[G.id];
+  if(me&&window.xRec)xRec(m.w,!!me.ok,"game");
+  const ok=!!(me&&me.ok);
+  app.innerHTML=`<section class="card q"><div class="dcd ${ok?"ok":"no"}"><div class="hz">${esc(m.w.h)}</div><p class="dcst">${ok?"✓":"✗"} ${me?"+"+me.pts:""}</p><p class="dcx">${esc(m.w.h)} = ${esc(m.rightMt?mnx(m.rightMt,m.right):m.right)}</p></div>
+  <p class="hint" style="text-align:center">${me&&me.v!=null?"":t("Time's up!")}</p></section>`;
+}
+function dcQList(qs){
+  return `<ul class="miss">${qs.map(q=>`<li><span class="hz-s">${esc(q.h)}</span><span>${t(q.type=="p"?"Pinyin":"Meaning")}: ${esc(q.type=="p"?q.shown:mnx(q.shownMt,q.shown))}</span><span class="hint">${q.truth?"✓":"✗ → "+esc(q.type=="p"?q.right:mnx(q.rightMt,q.right))} · ${q.c}/${q.n}</span></li>`).join("")}</ul>`;
+}
+function dcBoardItems(m){return m.board.map(b=>({name:b.name,score:b.score,me:b.id==G.id,av:b.av}))}
+function dcOnSum(m){
+  if(G.dcRound===m.round)return;G.dcRound=m.round;clearInterval(G.iv);G.on=true;if(window.dcUI)dcUI.unbind();sessSave();
+  const me=m.board.find(b=>b.id==G.id)||{};
+  app.innerHTML=`<section class="card"><h2>${t("Round {0} complete",m.round)}</h2>
+  <p class="hint">${t("Round {0} of {1}",m.round,m.rounds)}${G.spec?"":` · ${t("Round points")}: <b>+${me.rpts||0}</b>`}</p>
+  <h3>${t("Scores")}</h3>${window.xBars?xBars(dcBoardItems(m)):bd(m.board)}
+  ${G.spec?`<h3>${t("Questions of this round")}</h3>${dcQList(m.qs)}`:""}
+  <div class="cd"><span class="hint">${t("Next round in")}</span><b id="cdn">${m.wait||dcBreak()}</b></div></section>`;
+  startCd(m.wait||dcBreak());
+}
+function dcOnEnd(m){
+  if(G.finShown)return;G.finShown=true;G.ended=true;G.on=true;
+  clearInterval(G.iv);clearInterval(G.cdi);if(window.dcUI)dcUI.unbind();sessSave();
+  app.innerHTML=`<section class="card"><h2>${t("Final scores")}</h2>${window.xBars?xBars(dcBoardItems(m)):bd(m.board)}
+  ${G.spec?`<h3>${t("Questions of this round")}</h3>${dcQList(m.qs)}`:""}
+  ${G.host?"":`<p class="hint">${t("Waiting for the host to start.")}</p>`}
+  <div class="row">${G.host?`<button id="dcag">${t("Play again")}</button>`:""}<button class="ghost" id="dclv">${t("Leave")}</button></div></section>`;
+  if(G.host)$("#dcag").onclick=dcHostStart;
+  $("#dclv").onclick=()=>leave();
+}
+/* ---- layar pantau (host yang tidak ikut bermain) ---- */
+function dcMonQ(m){
+  const q=G.dcs&&G.dcs.qs[m.i];
+  app.innerHTML=`<div class="bar"><span>${t("Round {0} of {1}",m.round,m.rounds)} · ${t("Question {0} of {1}",m.qn,m.n)}</span><div class="prog"><i id="tb" style="width:100%"></i></div><span id="tt">${m.lim}</span></div>
+  <section class="card q"><h2>${t("Monitoring")}</h2><div class="dcd" id="dcd">${dcUI.card(m.h,m.type,dcUI.stmt(m))}<p class="dcx" id="dcx">${q?(q.truth?"✓ "+t("The statement is true"):"✗ "+t("The statement is false")):""}</p></div>
+  <p class="hint" id="mcl" style="text-align:center"></p><div class="pl" id="mpl"></div></section>`;
+  dcTimer(m);dcMonTick();
+}
+function dcMonTick(){
+  const ps=players(),n=ps.filter(p=>G.cur&&G.cur.ans[p.id]).length,l=$("#mcl"),b=$("#mpl");
+  if(l)l.textContent=t("Answered {0} of {1}",n,ps.length);
+  if(b)b.innerHTML=ps.map(p=>`<span class="chip">${avHTML(p.av,p.name,"sm")}${esc(p.name)}${G.cur&&G.cur.ans[p.id]?" ✓":""}</span>`).join("");
+}
+function dcMonV(m){
+  const rows=Object.entries(m.res).map(([id,r])=>({name:(G.known[id]||{}).name||"?",r})).sort((a,b)=>b.r.pts-a.r.pts);
+  app.innerHTML=`<section class="card q"><h2>${t("Monitoring")}</h2><div class="dcd ${m.truth?"ok":"no"}"><div class="hz">${esc(m.w.h)}</div><p class="dcx">${esc(m.w.h)} = ${esc(m.rightMt?mnx(m.rightMt,m.right):m.right)}</p></div>
+  <ul class="miss">${rows.map(x=>`<li><span>${esc(x.name)}</span><span>${x.r.ok?"✓":"✗"}</span><span class="hint">+${x.r.pts}</span></li>`).join("")}</ul></section>`;
 }
 })();
