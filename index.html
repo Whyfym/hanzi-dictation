@@ -13,8 +13,8 @@
 <script>try{var _t=localStorage.getItem("zw-theme");if(_t&&_t!="auto")document.documentElement.dataset.theme=_t}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;800&family=Noto+Serif+SC:wght@600;800&display=swap" rel="stylesheet">
-<script>window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__zwInstall=e});</script>
 <link rel="stylesheet" href="style.css">
+<script src="splash.js"></script>
 </head>
 <body>
 <div id="app"></div>
@@ -135,7 +135,6 @@ function login(){
       const{data,error}=await SB.auth.signUp({email:em,password:pw,options:{emailRedirectTo:location.origin+location.pathname}});
       b.disabled=false;
       if(error){g.textContent=error.message;return}
-      try{localStorage.setItem("zw-newreg","1")}catch(x){}
       if(!data.session)g.textContent=t("Check your email to confirm your account, then sign in.");
     }else{
       const{error}=await SB.auth.signInWithPassword({email:em,password:pw});b.disabled=false;
