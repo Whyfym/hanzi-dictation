@@ -133,7 +133,7 @@ function studentsHTML(){
     const pr=P.prof[m.student_id]||{},rp=P.progress.filter(x=>x.student_id===m.student_id),sum=rp.find(x=>x.deck==="")||{};
     const last=rp.reduce((a,x)=>!a||x.updated_at>a?x.updated_at:a,null),dk=rp.filter(x=>x.deck!=="").sort((a,b)=>a.deck.localeCompare(b.deck));
     const tl=dk.reduce((a,x)=>a+x.total,0),ln=dk.reduce((a,x)=>a+x.learned,0),ms=dk.reduce((a,x)=>a+x.mastered,0);
-    return `<details class="stu"><summary><div class="sh">${avHTML(avUrl(m.student_id,pr.avatar_v),pr.name||"?")}<span class="sn">${esc(pr.name||"?")}</span></div>
+    return `<details class="stu"><summary><div class="sh">${avHTML(avUrl(m.student_id,pr.avatar_v),pr.name||"?","",m.student_id)}<span class="sn">${esc(pr.name||"?")}</span></div>
     ${rp.length?`<div class="ss"><span>${t("Last active")}: ${ago(last)}</span><span>🔥 ${sum.streak||0}</span><span>${t("This week")}: ${sum.new_week||0}</span><span>${t("Accuracy")}: ${pct(sum.correct||0,sum.answers||0)}%</span></div>`:`<div class="ss"><span>${t("No activity yet.")}</span></div>`}</summary>
     <div class="sdb"><div class="drw"><div class="dt"><b>${t("Class decks")}</b><span>${t("{0} of {1} learned",ln,tl)} · ${pct(ln,tl)}%</span></div>${bar(pct(ln,tl),pct(ms,tl))}</div>
     ${dk.map(x=>`<div class="dsec"><div class="dt"><b>${esc(x.deck)}</b><span>${t("{0} of {1} learned",x.learned,x.total)} · ${pct(x.mastered,x.total)}% ${t("Mastered").toLowerCase()}</span></div>${bar(pct(x.learned,x.total),pct(x.mastered,x.total))}<div class="mm">${mrows(x.modes)}</div></div>`).join("")}
@@ -191,7 +191,7 @@ window.clsView=()=>{
   const id=CID,tc=owns(id),c=tc?CL.owned.find(x=>x.id===id):CL.classes.find(x=>x.class_id===id);
   const back=`<div class="wide"><button class="ghost sm" id="clb">${t("Back")}</button></div>`;
   if(!c)return `${back}<section class="card"><p class="hint">${t("Loading")}</p></section>`;
-  if(!tc)return `${back}<section class="card cls wide"><div class="clshead"><div><h2 style="display:inline">${esc(c.name)}</h2>${badge(false)}<p class="hint" style="margin:6px 0 0;display:flex;align-items:center;gap:6px">${t("Teacher")}: ${avHTML(avUrl(c.teacher_id,c.teacher_av),c.teacher_name,"sm")}${esc(c.teacher_name)}</p></div><button class="ghost sm" id="clv">${t("Leave class")}</button></div></section>
+  if(!tc)return `${back}<section class="card cls wide"><div class="clshead"><div><h2 style="display:inline">${esc(c.name)}</h2>${badge(false)}<p class="hint" style="margin:6px 0 0;display:flex;align-items:center;gap:6px">${t("Teacher")}: ${avHTML(avUrl(c.teacher_id,c.teacher_av),c.teacher_name,"sm",c.teacher_id)}${esc(c.teacher_name)}</p></div><button class="ghost sm" id="clv">${t("Leave class")}</button></div></section>
     <section class="card cls wide"><h2>${t("Class decks")}</h2>${deckRows(id,false)}</section>
     ${fbForm()}`;
   return `${back}<section class="card cls"><div class="clshead"><div><h2 style="display:inline">${esc(c.name)}</h2>${badge(true)}</div><button class="ghost sm danger" id="cdl">${t("Delete class")}</button></div><h3>${t("Your class code")}</h3><div class="code2">${esc(c.code)}</div><p class="hint" style="margin:0">${t("Only you can see this code. Share it with your students.")}</p>
