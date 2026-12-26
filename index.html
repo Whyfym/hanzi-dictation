@@ -128,7 +128,7 @@ function login(){
   app.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{authTab=b.dataset.tab;login()});
   $("#af").onsubmit=async e=>{
     e.preventDefault();const g=$("#ge"),em=$("#ae").value.trim(),pw=$("#ap").value;g.textContent="";
-    if(!SB){g.textContent="The sign-in library did not load. Check your connection.";return}
+    if(!SB){g.textContent=t("The sign-in library did not load. Check your connection.");return}
     if(!em||pw.length<6){g.textContent=t("Password needs at least 6 characters.");return}
     const b=$("#as");b.disabled=true;
     if(up){
@@ -141,9 +141,9 @@ function login(){
       if(error)g.textContent=/invalid/i.test(error.message)?t("Wrong email or password. No account yet? Create one first."):error.message;
     }};
   $("#gl").onclick=async()=>{
-    if(!SB){$("#ge").textContent="The sign-in library did not load. Check your connection.";return}
+    if(!SB){$("#ge").textContent=t("The sign-in library did not load. Check your connection.");return}
     const{error}=await SB.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+location.pathname}});
-    if(error)$("#ge").textContent="Google sign-in is not ready yet: "+error.message};
+    if(error)$("#ge").textContent=t("Google sign-in is not ready yet:")+" "+error.message};
   $("#gg").onclick=()=>{setGuest(true);home()};
 }
 
@@ -438,14 +438,14 @@ function home(){
   <textarea id="txt" rows="7" placeholder="# Lesson 1&#10;你好 | nǐ hǎo | hello"></textarea>
   <div class="row"><input type="file" id="file" accept=".txt,text/plain"><button id="load">${t("Load words")}</button><button class="ghost" id="sample">${t("Try a sample")}</button>${active?`<button class="ghost" id="clr">${t("Archive list")}</button>`:""}</div>
   <div id="msg" aria-live="polite"></div>
-  <details><summary>${t("File format")}</summary><pre># Lesson title (optional)\nhanzi | pinyin | meaning\n你好 | nǐ hǎo | hello\n[S] 我 喜欢 学 中文 | wǒ xǐhuan xué zhōngwén | I like studying Chinese\n\nhanzi | pinyin | Indonesia | English | Tiếng Việt | Русский\n你好 | nǐ hǎo | halo | hello | xin chào | привет</pre><p class="hint">One word per line. Separate with | or a tab. Write the meaning in any language you like. Lines starting with [S] are sentences for the arrange game: put spaces between the words.</p><p class="hint">${t("To show meanings in the app language of each user, write four meanings after the pinyin in this order: Indonesian | English | Vietnamese | Russian. A missing language falls back to English or Indonesian.")}</p></details></section></div><div class="col2">${archCard()}</div>`;
+  <details><summary>${t("File format")}</summary><pre># Lesson title (optional)\nhanzi | pinyin | meaning\n你好 | nǐ hǎo | hello\n[S] 我 喜欢 学 中文 | wǒ xǐhuan xué zhōngwén | I like studying Chinese\n\nhanzi | pinyin | Indonesia | English | Tiếng Việt | Русский\n你好 | nǐ hǎo | halo | hello | xin chào | привет</pre><p class="hint">${t("One word per line. Separate with | or a tab. Write the meaning in any language you like. Lines starting with [S] are sentences for the arrange game: put spaces between the words.")}</p><p class="hint">${t("To show meanings in the app language of each user, write four meanings after the pinyin in this order: Indonesian | English | Vietnamese | Russian. A missing language falls back to English or Indonesian.")}</p></details></section></div><div class="col2">${archCard()}</div>`;
   const body=TAB=="home"?`${window.guideHome?guideHome():""}${window.xStreak?xStreak():""}${window.xToday?xToday():""}${contCard()}${window.clsHome?clsHome():""}${has?"":empty}${window.xBoard?xBoard():""}`:TAB=="learn"?`${has?tiles:empty}${window.clsLearn?clsLearn():""}<section class="card c-wb"><a class="tile wb-btn" href="https://zhongwenfy-wb-hsk1.vercel.app" target="_blank" rel="noopener"><i>练</i><b>Kerjakan Workbook HSK 1</b></a></section><section class="card c-wb"><a class="tile wb-btn" href="https://zhongwenfy-wb-hsk-2.vercel.app/" target="_blank" rel="noopener"><i>练</i><b>Kerjakan Workbook HSK 2</b></a></section>`:TAB=="class"?(window.clsView?clsView():""):TAB=="words"?words:(window.mpCard?mpCard():"");
   app.innerHTML=`${topbar()}<div class="view v-${TAB}">${body}</div>${dock()}`;
   const load=txt=>{const{out,bad,sent}=parse(txt);const m=$("#msg");
     if(!out.length&&!sent.length){if(m)m.innerHTML=`<span class="e">${t("No valid words found. Check the file format.")}</span>`;return}
     const b4=arch.deck.length+arch.sents.length;archiveOld(out,sent);const mv=arch.deck.length+arch.sents.length>b4;
     deck=out;sents=sent;sel=new Set([...out,...sent].map(w=>w.l));save();home();
-    let mm="";if(bad.length)mm+=`<span class="e">${bad.length} line(s) skipped:<br>${bad.slice(0,5).map(esc).join("<br>")}</span><br>`;
+    let mm="";if(bad.length)mm+=`<span class="e">${t("{0} line(s) skipped:",bad.length)}<br>${bad.slice(0,5).map(esc).join("<br>")}</span><br>`;
     if(mv)mm+=`<span class="hint">${t("Your previous lessons were moved to the archive.")}</span>`;const mg=$("#msg");if(mm&&mg)mg.innerHTML=mm;};
   if($("#load")){$("#load").onclick=()=>load($("#txt").value);$("#file").onchange=ev=>{const f=ev.target.files[0];if(f)f.text().then(load)}}
   if($("#sample"))$("#sample").onclick=()=>load(SAMPLE);
@@ -490,7 +490,7 @@ function write(w){
   frame(`<p class="py">${esc(w.p)}</p><p class="mn">${esc(mn(w))}</p><div class="mid"><div id="wg"><div class="adj"><button class="ghost sm lockb" id="lk"></button><span class="grip" id="gp">⇅</span></div><div class="boxes" id="bx"></div></div></div><p id="st" class="hint">${t("Write each stroke. Up to {0} wrong strokes still count as correct; giving up counts as wrong.",MAX_MISS)}</p><div class="row" id="ctl"><button class="ghost" id="ls">${t("Listen")}</button><button class="ghost" id="hn">${t("Hint")}</button><button class="ghost" id="sa">${t("Show answer")}</button></div>`);
   $("#ls").onclick=()=>say(w.h);bindAdjust("wy",-260,260);
   let miss=0,fbk=false,W=[];
-  const fallback=()=>{if(fbk)return;fbk=true;$("#bx").innerHTML="";$("#st").textContent="Stroke data is unavailable for this word, so check yourself on paper.";
+  const fallback=()=>{if(fbk)return;fbk=true;$("#bx").innerHTML="";$("#st").textContent=t("Stroke data is unavailable for this word, so check yourself on paper.");
     $("#ctl").innerHTML=`<button class="ghost" id="rv">${t("Reveal answer")}</button>`;
     $("#rv").onclick=()=>{$("#bx").innerHTML=`<div class="hz">${esc(w.h)}</div>`;$("#ctl").innerHTML=`<button class="ok" id="y">${t("I wrote it right")}</button><button class="bad" id="n">${t("I missed it")}</button>`;$("#y").onclick=()=>rec(1);$("#n").onclick=()=>rec(0)}};
   if(typeof HanziWriter=="undefined"||!chars.length)return fallback();
@@ -586,7 +586,7 @@ function done(){
   const ok=R.res.filter(r=>r.ok).length,miss=R.res.filter(r=>!r.ok).map(r=>r.w);
   const avg=(R.res.reduce((a,r)=>a+r.ms,0)/R.res.length/1000).toFixed(1);
   app.innerHTML=`<section class="card"><h2>${t("Result")}</h2><p class="score">${ok} / ${R.res.length}</p><p class="hint">${t("Average {0} seconds per word",avg)}</p>
-  ${R.mode=="write"?`<p class="hint">Wrong strokes per word: ${R.res.map(r=>esc(r.w.h)+" "+(r.miss==null?"-":r.miss)).join(", ")}</p>`:""}
+  ${R.mode=="write"?`<p class="hint">${t("Wrong strokes per word:")} ${R.res.map(r=>esc(r.w.h)+" "+(r.miss==null?"-":r.miss)).join(", ")}</p>`:""}
   ${miss.length?`<h3>${t("Words to review")}</h3><ul class="miss">${miss.map(w=>`<li><span class="hz-s">${esc(w.h)}</span><span>${esc(w.p)}</span><span class="hint">${esc(mn(w))}</span></li>`).join("")}</ul>`:`<p>${t("No missed words.")}</p>`}
   <div class="row">${miss.length?`<button id="rt">${t("Practise missed words")}</button>`:""}<button class="ghost" id="rpt">${t("Repeat session")}</button><button class="ghost" id="hm">${t("Back to start")}</button></div></section>`;
   $("#rpt").onclick=repeatLast;
