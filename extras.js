@@ -78,9 +78,9 @@ function adoptGuest(){
 
 window.xRec=(w,ok,mode)=>{
   xSnd(ok);
-  const k=w.h,p=prog[k]||{b:0,d:0,r:0,x:0},now=Date.now();lastAct=now;if(mode)modes[mode]=(modes[mode]||0)+1;
+  const k=w.h,p=prog[k]||{b:0,d:0,r:0,x:0},now=Date.now();if(w.t)p.s=1; /* s = kalimat, bukan kata */lastAct=now;if(mode)modes[mode]=(modes[mode]||0)+1;
   if(mode&&w.l){const dm=md[w.l]||(md[w.l]={}),cc=dm[mode]||(dm[mode]=[0,0]);cc[0]++;if(ok)cc[1]++}
-  if(ok){if(!p.r){p.f=now;logWord(k,now)}p.b=Math.min(5,p.b+1);p.d=now+[0,1,2,4,8,16][p.b]*864e5;p.r++}else{p.b=0;p.d=now;p.x++}
+  if(ok){if(!p.r&&!w.t){p.f=now;logWord(k,now)}p.b=Math.min(5,p.b+1);p.d=now+[0,1,2,4,8,16][p.b]*864e5;p.r++}else{p.b=0;p.d=now;p.x++}
   prog[k]=p;
   const td=day();if(daily.date!==td){daily.date=td;daily.n=0}
   if(daily.last!==td){daily.streak=(daily.last===day(-1)?daily.streak:0)+1;daily.last=td;setTimeout(()=>fire(daily.streak),700)}
@@ -95,7 +95,8 @@ const due=()=>{const now=Date.now(),seen=new Set();return allWords().filter(w=>{
 const newCounts=()=>{
   const d=new Date();d.setHours(0,0,0,0);const a0=d.getTime(),w=new Date(d);w.setDate(w.getDate()-((w.getDay()+6)%7));
   const w0=weekStart(),m0=new Date(d.getFullYear(),d.getMonth(),1).getTime();let all=0,dy=0,wk=0,mo=0;
-  Object.values(prog).forEach(p=>{if(p.r>0)all++;if(p.f){if(p.f>=a0)dy++;if(p.f>=w0)wk++;if(p.f>=m0)mo++}});
+  const sk=new Set(allSents().map(w=>w.h));
+  Object.entries(prog).forEach(([k,p])=>{if(p.s||sk.has(k))return;if(p.r>0)all++;if(p.f){if(p.f>=a0)dy++;if(p.f>=w0)wk++;if(p.f>=m0)mo++}});
   return{today:dy,week:wk,month:mo,all};
 };
 function fire(n){
@@ -178,7 +179,7 @@ async function backfill(){
   if(typeof user=="undefined"||!user||!SB)return;
   let flag="zw-bf-"+user.id;
   try{if(localStorage.getItem(flag))return}catch(x){}
-  const rows=Object.entries(prog).filter(([k,p])=>p.f>0).map(([k,p])=>rowOf(k,p.f));
+  const rows=Object.entries(prog).filter(([k,p])=>p.f>0&&!p.s).map(([k,p])=>rowOf(k,p.f));
   if(!rows.length)return;
   try{
     for(let i=0;i<rows.length;i+=200){const{error}=await SB.from("learn_log").upsert(rows.slice(i,i+200),logOpt);if(error){console.warn("learn_log backfill:",error.message);return}}
