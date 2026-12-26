@@ -3,7 +3,9 @@ const day=(o=0)=>{const d=new Date(Date.now()+o*864e5);return d.getFullYear()+"-
 const ld=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}};
 const DAILY=()=>({date:"",n:0,goal:10,streak:0,last:""});
 let prog={},daily=DAILY(),mute=false,ts=0,pt,modes={},md={},lastAct=0;
-window.xReload=()=>{clearTimeout(pt);prog=ld(K("zw-prog"),{});daily=ld(K("zw-daily"),DAILY());mute=ld(K("zw-mute"),false);ts=+ld(K("zw-ts"),0);modes=ld(K("zw-modes"),{});md=ld(K("zw-moded"),{});lastAct=+ld(K("zw-lastact"),0);shareSel=new Set();window._prof=0};
+/* synced = akun yang data cloud-nya sudah diambil; seen = waktu data lokal saat dimuat */
+let synced=null,pulling=null,seen=0,quiet=false;
+window.xReload=()=>{clearTimeout(pt);prog=ld(K("zw-prog"),{});daily=ld(K("zw-daily"),DAILY());mute=ld(K("zw-mute"),false);ts=+ld(K("zw-ts"),0);seen=ts;synced=null;modes=ld(K("zw-modes"),{});md=ld(K("zw-moded"),{});lastAct=+ld(K("zw-lastact"),0);shareSel=new Set();window._prof=0};
 const sv=()=>{try{localStorage.setItem(K("zw-prog"),JSON.stringify(prog));localStorage.setItem(K("zw-daily"),JSON.stringify(daily));localStorage.setItem(K("zw-mute"),JSON.stringify(mute));localStorage.setItem(K("zw-modes"),JSON.stringify(modes));localStorage.setItem(K("zw-moded"),JSON.stringify(md));localStorage.setItem(K("zw-lastact"),String(lastAct));localStorage.setItem(K("zw-ts"),String(ts))}catch(e){}};
 const st=document.createElement("style");
 st.textContent=`.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 12px;text-align:center}.stats b{display:block;font:800 1.7rem var(--hz)}.stats span{font-size:12.5px;color:var(--mut)}.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:700;box-shadow:var(--sh);animation:tin .3s;z-index:9}@keyframes tin{from{opacity:0;margin-bottom:-12px}}.qr{width:170px;margin:10px auto;background:#fff;padding:6px;border-radius:10px}.qr svg{width:100%;height:auto;display:block}.opt.right,.opt.wrong{animation:bump .3s}@keyframes bump{50%{transform:scale(1.03)}}`;
@@ -27,25 +29,38 @@ const toast=m=>{const e=document.createElement("div");e.className="toast";e.text
 const push=()=>{
   if(typeof user=="undefined"||!user||!SB)return;
   clearTimeout(pt);
-  pt=setTimeout(async()=>{try{await SB.from("user_data").upsert({user_id:user.id,data:{deck,sents,sel:[...sel],prog,daily,arch,set:SET,modes,md,lastAct},updated_at:new Date(ts).toISOString()})}catch(e){}},1500);
+  if(synced!==user.id){xPull();return} /* jangan upload sebelum data cloud diambil */
+  pt=setTimeout(async()=>{if(!user||synced!==user.id)return;try{await SB.from("user_data").upsert({user_id:user.id,data:{deck,sents,sel:[...sel],prog,daily,arch,set:SET,modes,md,lastAct},updated_at:new Date(ts).toISOString()})}catch(e){}},1500);
 };
-window.xChanged=()=>{ts=Date.now();sv();push();clsSoon()};
+window.xChanged=()=>{
+  if(quiet){sv();return}
+  /* perangkat baru (ts=0) tidak boleh terlihat lebih baru dari cloud sebelum sinkron */
+  if(typeof user=="undefined"||!user||ts||synced===user.id)ts=Date.now();
+  sv();push();clsSoon();
+};
+/* perubahan otomatis (mis. deck dari kelas) disimpan tanpa dianggap perubahan dari pengguna */
+window.xQuiet=fn=>{quiet=true;try{fn()}finally{quiet=false}};
 window.xPull=async()=>{
   if(!user||!SB)return;
   applyIdentity();const uid=user.id;
+  if(pulling===uid)return;pulling=uid;
   try{
-    const{data}=await SB.from("user_data").select("data,updated_at").eq("user_id",uid).maybeSingle();
-    if(!user||user.id!==uid)return;
-    if(data&&Date.parse(data.updated_at)>ts+1000){
+    const{data,error}=await SB.from("user_data").select("data,updated_at").eq("user_id",uid).maybeSingle();
+    if(!user||user.id!==uid||error)return; /* gagal ambil: coba lagi nanti, jangan upload */
+    const base=synced===uid?ts:seen;synced=uid;
+    if(data&&Date.parse(data.updated_at)>base+1000){
       const d=data.data||{};deck=d.deck||[];sents=d.sents||[];arch=d.arch||{deck:[],sents:[]};
       if(d.set){SET=Object.assign({size:"m",qpy:true,fpy:false,auto:false,speed:"normal"},d.set);try{localStorage.setItem(K("zw-set"),JSON.stringify(SET))}catch(x){}applySet()}
       sel=new Set(d.sel||[]);prog=d.prog||{};modes=d.modes||{};md=d.md||{};lastAct=d.lastAct||0;daily=d.daily||DAILY();ts=Date.parse(data.updated_at);sv();
       try{localStorage.setItem(K("hz-deck"),JSON.stringify({deck,sents,arch,sel:[...sel]}))}catch(x){}
       if(app.querySelector(".view"))home();
+      if(window.clsReload)clsReload(); /* gabungkan lagi deck kelas */
     }else if((deck.length||sents.length)&&(!data||ts>Date.parse(data.updated_at)+1000)){if(!ts)ts=Date.now();push()}
     else if(!data)adoptGuest();
-  }catch(x){}
+    clsSoon();
+  }catch(x){}finally{if(pulling===uid)pulling=null}
 };
+window.addEventListener("online",()=>{if(typeof user!="undefined"&&user&&synced!==user.id)xPull()});
 function adoptGuest(){
   try{
     const flag=K("zw-adopt");if(localStorage.getItem(flag))return;
@@ -221,7 +236,7 @@ let cst;const clsSoon=()=>{clearTimeout(cst);cst=setTimeout(()=>{if(window.class
 window.xProgStats=ws=>{const seen=new Set();let l=0,m=0;ws.forEach(w=>{if(seen.has(w.h))return;seen.add(w.h);const p=prog[w.h];if(p&&p.r>0)l++;if(p&&p.b>=3)m++});return{total:seen.size,learned:l,mastered:m}};
 window.xSummary=()=>{const v=Object.values(prog),r=v.reduce((a,p)=>a+p.r,0),x=v.reduce((a,p)=>a+p.x,0),td=day();return{answers:r+x,correct:r,streak:daily.last===td||daily.last===day(-1)?daily.streak:0,newWeek:newCounts().week,modes:{...modes}}};
 window.classSync=async()=>{
-  if(typeof user=="undefined"||!user||!SB||!window.clsData)return;
+  if(typeof user=="undefined"||!user||!SB||!window.clsData||synced!==user.id)return;
   const cs=clsData();if(!cs.length)return;
   if(!lastAct&&!daily.last&&!Object.keys(prog).length)return;
   const sm=xSummary(),at=new Date(lastAct||(daily.last?Date.parse(daily.last+"T12:00:00"):Date.now())).toISOString(),rows=[];
