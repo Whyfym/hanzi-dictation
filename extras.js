@@ -234,7 +234,9 @@ window.xPodium=(items,conf)=>{
   return `<div class="podwrap">${cf}<div class="podium">${order.map(col).join("")}</div>${items.length>3?xBars(items.slice(3),4,top):""}</div>`;
 };
 let cst;const clsSoon=()=>{clearTimeout(cst);cst=setTimeout(()=>{if(window.classSync)classSync()},5000)};
-window.xProgStats=ws=>{const seen=new Set();let l=0,m=0;ws.forEach(w=>{if(seen.has(w.h))return;seen.add(w.h);const p=prog[w.h];if(p&&p.r>0)l++;if(p&&p.b>=3)m++});return{total:seen.size,learned:l,mastered:m}};
+window.xProgStats=ws=>{
+  if(ws.length&&ws.every(w=>w.t)){const u=[...new Set(ws.map(w=>w.h))],ps=u.map(h=>prog[h]).filter(p=>p&&(p.r>0||p.x>0));return{total:u.length,learned:ps.length,mastered:ps.filter(p=>p.b>0).length,sent:true}}
+  const seen=new Set();let l=0,m=0;ws.forEach(w=>{if(seen.has(w.h))return;seen.add(w.h);const p=prog[w.h];if(p&&p.r>0)l++;if(p&&p.b>=3)m++});return{total:seen.size,learned:l,mastered:m}};
 window.xSummary=()=>{const v=Object.values(prog),r=v.reduce((a,p)=>a+p.r,0),x=v.reduce((a,p)=>a+p.x,0),td=day();return{answers:r+x,correct:r,streak:daily.last===td||daily.last===day(-1)?daily.streak:0,newWeek:newCounts().week,modes:{...modes}}};
 window.classSync=async()=>{
   if(typeof user=="undefined"||!user||!SB||!window.clsData||synced!==user.id)return;
