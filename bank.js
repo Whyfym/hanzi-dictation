@@ -2,6 +2,7 @@
 (()=>{
 const ID={"Deck bank":"Bank Dek","Search folders or decks":"Cari folder atau dek","Share a folder":"Bagikan folder","Folder name":"Nama folder","Instagram username":"Username Instagram","Your Instagram username will be visible to other signed-in users.":"Username Instagram-mu akan terlihat oleh pengguna lain yang login.","Save folder":"Simpan folder","Enter code":"Masukkan kode","Open":"Buka","Edit":"Ubah","New code":"Kode baru","Remove":"Tarik dari bank","Report":"Laporkan","Reported":"Dilaporkan","Code: {0}":"Kode: {0}","Wrong code.":"Kode salah.","Too many tries. Wait 15 minutes.":"Terlalu banyak percobaan. Tunggu 15 menit.","Added {0} words.":"{0} kata ditambahkan.","No folders found.":"Folder tidak ditemukan.","Choose at least one deck.":"Pilih minimal satu dek.","Check the folder name and Instagram username.":"Periksa nama folder dan username Instagram.","Limit is 20 decks until you learn 1200 words.":"Batasnya 20 dek sampai kamu mencapai 1200 kata.","A deck can hold up to 500 words.":"Satu dek maksimal 500 kata.","The folder is too large.":"Folder terlalu besar.","Sign in to use the deck bank.":"Login untuk memakai Bank Dek.","The deck bank is unavailable. Try again.":"Bank Dek sedang tidak bisa diakses. Coba lagi.","Remove this folder from the bank?":"Tarik folder ini dari bank?"};
 const d=I18N.id;Object.keys(ID).forEach(k=>{if(!(k in d))d[k]=ID[k]});
+Object.assign(ID,{"My folders":"Folder Saya","New folder":"Folder baru","by {0}":"oleh {0}","From a code":"Dari kode","Study this folder":"Pelajari folder ini","Delete folder":"Hapus folder","archived":"arsip","Give the folder a name.":"Beri nama folder.","Delete this folder? Your decks stay.":"Hapus folder ini? Dekmu tetap ada.","These decks are archived.":"Dek di folder ini ada di arsip.","No folders yet.":"Belum ada folder."});Object.keys(ID).forEach(k=>{if(!(k in d))d[k]=ID[k]});
 const SAMPLE=/^Lesson [12] - (Greetings|Campus)$/;
 const logged=()=>typeof user!="undefined"&&!!user&&!!SB;
 let rows=[],timer;
@@ -9,6 +10,47 @@ const own=()=>{const m=new Map();const put=(k,w)=>{if(w.c||SAMPLE.test(w.l))retu
 const rpc=async(n,a)=>{const{data,error}=await SB.rpc(n,a);if(error)throw error;return data};
 const fail=e=>{const m=String(e&&e.message);return t(/quota/.test(m)?"Limit is 20 decks until you learn 1200 words.":/deck/.test(m)&&!/bank/.test(m)?"A deck can hold up to 500 words.":/size/.test(m)?"The folder is too large.":/check constraint/.test(m)?"Check the folder name and Instagram username.":"The deck bank is unavailable. Try again.")};
 
+const folders=()=>SET.folders||(SET.folders=[]);
+const locked=n=>(SET.locked||[]).includes(n);
+/* dek milik orang lain disimpan dengan nama terpisah jika bentrok dengan dek sendiri */
+function keep(f,list){
+  const m=own(),old=folders().find(x=>x.bank===f.id);
+  const out=list.map(dk=>{const have=m.get(dk.l),inc=new Set([...(dk.words||[]),...(dk.sents||[])].map(w=>w.h));
+    const same=!have||[...have.words,...have.sents].every(w=>inc.has(w.h));
+    return{...dk,l:same?String(dk.l):String(dk.l).slice(0,60)+" ("+f.owner_name+")"}});
+  const names=out.map(x=>x.l);
+  SET.locked=[...new Set([...(SET.locked||[]),...names])];
+  folders().forEach(x=>x.decks=x.decks.filter(n=>!names.includes(n)));
+  if(old){old.n=f.name;old.decks=[...new Set([...old.decks,...names])]}
+  else folders().push({id:"b"+f.id,bank:f.id,n:f.name,by:f.owner_name,decks:names});
+  const n=add(out);saveSet();return n;
+}
+function mine(){
+  const box=$("#myl");if(!box)return;
+  const act=new Set([...deck,...sents].map(w=>w.l));
+  box.innerHTML=folders().length?folders().map((x,i)=>`<details class="ls"><summary><b>${esc(x.n)}</b> <span class="hint">${t("by {0}",esc(x.bank?x.by:uname()||x.by))}${x.bank?", "+t("From a code"):""}</span></summary>
+  <ul>${x.decks.map(n=>`<li>${esc(n)}${act.has(n)?"":` <span class="hint">(${t("archived")})</span>`}</li>`).join("")}</ul>
+  <div class="row"><button class="sm" data-fa="study" data-i="${i}">${t("Study this folder")}</button>${x.bank?"":`<button class="ghost sm" data-fa="edit" data-i="${i}">${t("Edit")}</button>${logged()?`<button class="ghost sm" data-fa="share" data-i="${i}">${t("Share a folder")}</button>`:""}`}<button class="link" data-fa="del" data-i="${i}">${t("Delete folder")}</button></div></details>`).join(""):`<p class="hint">${t("No folders yet.")}</p>`;
+  box.querySelectorAll("[data-fa]").forEach(b=>b.onclick=()=>{
+    const x=folders()[+b.dataset.i],a=b.dataset.fa;
+    if(a=="edit")edit(x);
+    else if(a=="share")form({id:null,name:x.n,instagram:"",deck_names:x.decks});
+    else if(a=="del"){if(confirm(t("Delete this folder? Your decks stay."))){folders().splice(+b.dataset.i,1);saveSet();mine()}}
+    else{const ds=x.decks.filter(n=>act.has(n));if(!ds.length){alert(t("These decks are archived."));return}sel.clear();ds.forEach(n=>sel.add(n));save();TAB="learn";home()}
+  });
+}
+function edit(x){
+  const taken=new Set(folders().filter(f=>f!==x).flatMap(f=>f.decks));
+  const names=[...own().keys()].filter(n=>!taken.has(n)&&!locked(n)).sort((a,b)=>a.localeCompare(b)),box=$("#myf");
+  box.innerHTML=`<input id="myn" maxlength="40" placeholder="${t("Folder name")}" value="${esc(x?x.n:"")}"><div class="dlist">${names.map(n=>`<label class="ls"><input type="checkbox" value="${esc(n)}"${x&&x.decks.includes(n)?" checked":""}> ${esc(n)}</label>`).join("")}</div><div class="row"><button id="mys">${t("Save folder")}</button></div><p class="hint" id="mym" role="status"></p>`;
+  box.scrollIntoView({block:"nearest"});
+  $("#mys").onclick=()=>{
+    const n=$("#myn").value.trim(),ds=[...box.querySelectorAll("input:checked")].map(c=>c.value);
+    if(!n||!ds.length){$("#mym").textContent=t(n?"Choose at least one deck.":"Give the folder a name.");return}
+    if(x){x.n=n;x.decks=ds}else folders().push({id:"m"+Date.now(),n,by:(typeof user!="undefined"&&user&&uname())||"",decks:ds});
+    saveSet();box.innerHTML="";mine();
+  };
+}
 function item(f){
   return `<details class="ls" data-f="${esc(f.id)}"><summary><b>${esc(f.name)}</b> <span class="hint">${esc(f.owner_name)}, ${t("{0} words",f.words)}</span></summary>
   <p class="hint">${f.deck_names.map(esc).join(", ")}</p>
@@ -44,13 +86,14 @@ async function act(b){
     if(a=="open"){
       const r=await rpc("bank_open",{p_id:f.id,p_code:el.querySelector("input").value});
       if(!r.decks)out.textContent=t(r.wait?"Too many tries. Wait 15 minutes.":"Wrong code.");
-      else{const n=add(r.decks);home();alert(t("Added {0} words.",n))}
+      else{const n=keep(f,r.decks);home();alert(t("Added {0} words.",n))}
     }else{await rpc("bank_act",{p_id:f.id,p_act:a});if(a=="report")out.textContent=t("Reported");else search()}
   }catch(e){out.textContent=fail(e)}
   b.disabled=false;
 }
 function form(f){
-  const m=own(),had=new Set(f?f.deck_names:[]),names=[...new Set([...m.keys(),...had])].sort((a,b)=>a.localeCompare(b));
+  const m=own();(SET.locked||[]).forEach(n=>m.delete(n));
+  const had=new Set(f?f.deck_names:[]),names=[...new Set([...m.keys(),...had])].sort((a,b)=>a.localeCompare(b));
   const box=$("#bkf");
   box.innerHTML=`<input id="bkn" maxlength="40" placeholder="${t("Folder name")}" value="${esc(f?f.name:"")}">
   <input id="bki" maxlength="31" placeholder="${t("Instagram username")}" value="${esc(f?f.instagram:"")}">
@@ -73,6 +116,8 @@ function form(f){
 function mount(){
   const v=document.querySelector(".view");if(TAB!="words"||!v||$("#bank"))return;
   v.insertAdjacentHTML("afterbegin",`<section class="card wide" id="bank"><h2>${t("Deck bank")}</h2>${logged()?`<input id="bkq" type="search" placeholder="${t("Search folders or decks")}" style="width:100%;box-sizing:border-box"><div id="bkl"></div><div class="row"><button class="ghost" id="bkn0">${t("Share a folder")}</button></div><div id="bkf" style="display:grid;gap:8px"></div>`:`<p class="hint">${t("Sign in to use the deck bank.")}</p>`}</section>`);
+  $("#bank").insertAdjacentHTML("afterend",`<section class="card wide" id="myfolders"><h2>${t("My folders")}</h2><div id="myl"></div><div class="row"><button class="ghost" id="myadd">${t("New folder")}</button></div><div id="myf" style="display:grid;gap:8px"></div></section>`);
+  $("#myadd").onclick=()=>edit();mine();
   if(!logged())return;
   $("#bkq").oninput=()=>{clearTimeout(timer);timer=setTimeout(search,350)};
   $("#bkn0").onclick=()=>form();
