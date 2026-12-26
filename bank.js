@@ -5,7 +5,7 @@ const d=I18N.id;Object.keys(ID).forEach(k=>{if(!(k in d))d[k]=ID[k]});
 const SAMPLE=/^Lesson [12] - (Greetings|Campus)$/;
 const logged=()=>typeof user!="undefined"&&!!user&&!!SB;
 let rows=[],timer;
-const own=()=>{const m=new Map();const put=(k,w)=>{if(w.c||SAMPLE.test(w.l))return;if(!m.has(w.l))m.set(w.l,{l:w.l,words:[],sents:[]});const{c,l,...rest}=w;m.get(w.l)[k].push(rest)};deck.forEach(w=>put("words",w));sents.forEach(w=>put("sents",w));return m};
+const own=()=>{const m=new Map();const put=(k,w)=>{if(w.c||SAMPLE.test(w.l))return;if(!m.has(w.l))m.set(w.l,{l:w.l,words:[],sents:[]});const{c,l,...rest}=w;m.get(w.l)[k].push(rest)};[...deck,...(arch.deck||[])].forEach(w=>put("words",w));[...sents,...(arch.sents||[])].forEach(w=>put("sents",w));m.forEach(d=>["words","sents"].forEach(k=>d[k]=[...new Map(d[k].map(w=>[w.h,w])).values()]));return m};
 const rpc=async(n,a)=>{const{data,error}=await SB.rpc(n,a);if(error)throw error;return data};
 const fail=e=>{const m=String(e&&e.message);return t(/quota/.test(m)?"Limit is 20 decks until you learn 1500 words.":/deck/.test(m)&&!/bank/.test(m)?"A deck can hold up to 500 words.":/size/.test(m)?"The folder is too large.":/check constraint/.test(m)?"Check the folder name and Instagram username.":"The deck bank is unavailable. Try again.")};
 
@@ -54,9 +54,12 @@ function form(f){
   const box=$("#bkf");
   box.innerHTML=`<input id="bkn" maxlength="40" placeholder="${t("Folder name")}" value="${esc(f?f.name:"")}">
   <input id="bki" maxlength="31" placeholder="${t("Instagram username")}" value="${esc(f?f.instagram:"")}">
+  <input id="bkd" type="search" placeholder="${t("Search decks")}"><div class="row"><button class="ghost sm" id="bkall">${t("Select all")}</button></div>
   <div class="dlist">${names.map(n=>`<label class="ls"><input type="checkbox" value="${esc(n)}"${had.has(n)?" checked":""}${m.has(n)?"":" disabled"}> ${esc(n)}</label>`).join("")}</div>
   <p class="hint">${t("Your Instagram username will be visible to other signed-in users.")}</p><div class="row"><button id="bks">${t("Save folder")}</button></div><p class="hint" id="bkm" role="status"></p>`;
   box.scrollIntoView({block:"nearest"});
+  $("#bkd").oninput=e=>box.querySelectorAll(".dlist label").forEach(l=>l.style.display=l.textContent.toLowerCase().includes(e.target.value.trim().toLowerCase())?"":"none");
+  $("#bkall").onclick=()=>box.querySelectorAll(".dlist label").forEach(l=>{const c=l.querySelector("input");if(l.style.display!="none"&&!c.disabled)c.checked=true});
   $("#bks").onclick=async()=>{
     const out=$("#bkm"),name=$("#bkn").value.trim(),ig=$("#bki").value.trim().replace(/^@/,"");
     const decks=[...box.querySelectorAll("input:checked")].map(c=>m.get(c.value)).filter(Boolean);
