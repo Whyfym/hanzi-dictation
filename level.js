@@ -37,11 +37,32 @@ st.textContent=`.lvf{position:relative;display:inline-flex;flex:none;border-radi
 .lvp{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;background:none;border:0;box-shadow:none;padding:0;color:var(--ink);cursor:pointer}
 .lvp .av2{width:58px;height:58px;font-size:1.4rem}.lvp.p1 .av2{width:76px;height:76px;font-size:1.9rem}
 .lvp .nm{margin-top:10px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:800;font-size:13.5px}
-/* alas berbentuk atap pagoda */
-.lvroof{width:100%;display:flex;flex-direction:column;align-items:center}
-.lvroof:before{content:"";width:100%;height:16px;background:var(--red);clip-path:polygon(0 0,12% 55%,22% 62%,28% 22%,72% 22%,78% 62%,88% 55%,100% 0,94% 100%,6% 100%)}
-.lvroof>span{width:78%;height:var(--h);display:flex;flex-direction:column;align-items:center;justify-content:center;background:color-mix(in srgb,var(--red) 10%,var(--card));border:1px solid var(--line);border-top:0;border-radius:0 0 6px 6px}
-.lvroof i{font:800 1.7rem/1 var(--hz);font-style:normal;color:var(--red)}.lvroof small{font-size:11.5px;font-weight:700;color:var(--mut)}
+/* podium rumah Cina */
+.lvp{justify-content:flex-end}.lvp .nm{margin-top:8px}.lvp>.lvf{margin-bottom:2px}
+.lvhouse{position:relative;width:100%;display:flex;flex-direction:column;align-items:center}
+.lvroof{position:relative;z-index:2;width:112%;height:34px;display:block;filter:drop-shadow(0 3px 2px #0004)}
+.p1 .lvroof.up{width:84%;height:26px;margin-bottom:-9px;z-index:3}
+.lvhall{position:relative;width:86%;height:var(--h);margin-top:-6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:color-mix(in srgb,var(--red) 9%,var(--card));transform-origin:bottom}
+.lvhall:before,.lvhall:after{content:"";position:absolute;top:0;bottom:0;width:8px;background:linear-gradient(90deg,#7f1d1d,#dc2626,#7f1d1d)}.lvhall:before{left:0}.lvhall:after{right:0}
+.lvplaque{padding:3px 8px;border:2px solid #d4a017;border-radius:3px;background:#7f1d1d;color:#fde68a;font:800 1.05rem/1.2 var(--hz);white-space:nowrap}
+.lvhall small{font-size:11.5px;font-weight:700;color:var(--mut)}
+.lvbase{width:100%;height:9px;border-radius:2px;background:linear-gradient(#cbd5e1,#64748b)}
+.lvlamp{position:absolute;top:24px;z-index:4;width:14px;transform-origin:top center;animation:lvsway 2.6s ease-in-out infinite;pointer-events:none}.p2 .lvlamp{left:-4px}.p3 .lvlamp{right:-4px;animation-delay:-1.3s}
+/* animasi pembuka */
+.go .lvhall{animation:lvrise .45s ease-out both;animation-delay:var(--d)}
+.go .lvbase{animation:lvfade .3s both}
+.go .lvroof{animation:lvroofin .5s cubic-bezier(.3,1.4,.5,1) both;animation-delay:calc(var(--d) + .35s)}
+.go .lvp>.lvf,.go .lvp .nm{animation:lvdrop .5s cubic-bezier(.3,1.5,.5,1) both;animation-delay:calc(var(--d) + .75s)}
+.go .lvp>.lvf{animation-name:lvdrop,lvflash;animation-duration:.5s,.5s;animation-delay:calc(var(--d) + .75s),calc(var(--d) + 1.2s)}
+.go .lvlamp{animation:lvdrop .5s 1.4s both,lvsway 2.6s 1.9s ease-in-out infinite}
+.go .lvin{animation:lvslide .4s ease-out both}
+@keyframes lvrise{from{transform:scaleY(0)}}
+@keyframes lvfade{from{opacity:0}}
+@keyframes lvroofin{from{opacity:0;transform:translateY(-60px)}}
+@keyframes lvdrop{from{opacity:0;translate:0 -50px}}
+@keyframes lvflash{50%{filter:brightness(2.2) drop-shadow(0 0 14px #fde68a)}}
+@keyframes lvslide{from{opacity:0;transform:translateX(40px)}}
+@keyframes lvsway{0%,100%{rotate:-8deg}50%{rotate:8deg}}
 .lvrow{display:grid;grid-template-columns:24px auto minmax(0,1fr) auto;gap:14px;align-items:center;width:100%;padding:13px 6px;background:none;border:0;border-bottom:1px solid var(--soft);border-radius:0;box-shadow:none;color:var(--ink);text-align:left;cursor:pointer;transition:background .15s,transform .12s}
 .lvrow:last-child{border-bottom:0}.lvrow:hover{background:var(--soft)}.lvrow:active,.lvp:active{transform:scale(.97)}
 .lvrow .rk{font-weight:800;color:var(--mut);text-align:center}
@@ -63,7 +84,7 @@ st.textContent=`.lvf{position:relative;display:inline-flex;flex:none;border-radi
 .lvbig .av2{width:128px;height:128px;font-size:3.4rem}.lvbig img.av2,.lvbig span.av2[style]{color:#fff}
 @keyframes lvspin{to{transform:rotate(360deg)}}
 @keyframes lvin{from{opacity:0;transform:scale(.9)}}
-@media(prefers-reduced-motion:reduce){.lvf::after,.lvbox{animation:none!important}.lvbig>div{transition:none}}`;
+@media(prefers-reduced-motion:reduce){.lvf::after,.lvbox,.lvlamp{animation:none!important}.lvbig>div{transition:none}}`;
 document.head.append(st);
 
 /* gambar bingkai (SVG) sekali saja, dipakai ulang oleh setiap avatar */
@@ -122,7 +143,7 @@ function load(force){
       failed=false;paint();
     }catch(x){failed=true;console.warn("levels:",x&&x.message||x)}
     at=Date.now();busy=null;
-    if(TAB=="rank"&&$("#lvbody"))drawList();
+    refresh();
   })();
   return busy;
 }
@@ -131,7 +152,11 @@ const person=x=>avHTML(avUrl(x.id,x.av),x.name,"",x.id);
 const progress=n=>{const nx=nextAt(n),base=n<500?nx-50:nx-75;return{left:nx-n,pct:(n-base)/(nx-base)*100}};
 const bar=p=>`<span class="lvbar"><i style="width:${p}%"></i></span>`;
 const row=(x,rank,top)=>`<button class="lvrow${x.id===user.id?" me":""}" data-who="${esc(x.id)}"><span class="rk">${rank}</span>${person(x)}<span class="md"><span class="nm">${esc(x.name||"?")}</span><span class="hint">${t("Level {0}",level(x.n))}</span>${bar(x.n/top*100)}</span><span class="wd">${t("{0} words",x.n)}</span></button>`;
-const spot=(x,r)=>x?`<button class="lvp p${r}" data-who="${esc(x.id)}">${person(x)}<span class="nm">${esc(x.name||"?")}</span><span class="lvroof"><span style="--h:${[88,66,52][r-1]}px"><i>${r}</i><small>${t("{0} words",x.n)}</small></span></span></button>`:"<span></span>";
+/* atap melengkung ke atas (飞檐) dengan genteng: emas, giok, bata */
+const TILE=[["#eab308","#a16207"],["#10b981","#065f46"],["#c2410c","#7c2d12"]],TITLE=["状元","榜眼","探花"];
+const eave=(r,cls)=>{const[a,b]=TILE[r-1],id="lvtile"+r+(cls||"");return `<svg class="lvroof ${cls||""}" viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"><defs><pattern id="${id}" width="7" height="34" patternUnits="userSpaceOnUse"><rect width="7" height="34" fill="${a}"/><rect width="2.2" height="34" fill="${b}"/></pattern></defs><path d="M1 8Q14 24 26 9L32 5H68L74 9Q86 24 99 8Q97 24 88 29Q50 24 12 29Q3 24 1 8Z" fill="url(#${id})" stroke="${b}" stroke-width="1"/><path d="M29 6L27 1L34 3H66L73 1L71 6Z" fill="${b}"/><path d="M12 29Q50 24 88 29L86 33Q50 29 14 33Z" fill="#991b1b"/></svg>`};
+const LAMP='<svg class="lvlamp" viewBox="0 0 14 32" aria-hidden="true"><path d="M7 0V6M7 22V31" stroke="#d4a017" stroke-width="1.5"/><ellipse cx="7" cy="14" rx="6.5" ry="8" fill="#dc2626"/><path d="M4 6H10M4 22H10" stroke="#d4a017" stroke-width="2.5"/><path d="M7 6V22" stroke="#fca5a5" stroke-width="1"/></svg>';
+const spot=(x,r)=>x?`<button class="lvp p${r}" data-who="${esc(x.id)}" style="--d:${[.7,.35,0][r-1]}s">${person(x)}<span class="nm">${esc(x.name||"?")}</span><span class="lvhouse">${r==1?eave(1,"up"):""}${eave(r)}${r>1?LAMP:""}<span class="lvhall" style="--h:${[84,66,54][r-1]}px"><span class="lvplaque">${TITLE[r-1]}</span><small data-count="${x.n}">${t("{0} words",x.n)}</small></span><span class="lvbase"></span></span></button>`:"<span></span>";
 const me=()=>mine()||{id:user.id,name:uname(),n:0,av:(user.user_metadata||{}).avatar_v};
 function list(){
   if(!data)return `<p class="hint">${t(failed?"Could not load the leaderboard.":"Loading")}</p>`;
@@ -164,10 +189,32 @@ function showSet(k){
   const n=me().n,need=TIER[k];
   sheet(`<span class="lvf xl t${k+1}"><span class="av2">${SEAL[k]}</span>${art(k+1)}</span>`,t(NAMES[k]),`<p class="hint" style="margin:8px 0">${t("From {0} words",need)}</p><p style="margin:0;font-weight:800">${n>=need?t("Unlocked"):t("{0} more words to unlock",need-n)}</p>`);
 }
+let intro=false,introEnd=0,introTimer;
+function endIntro(){introEnd=0;clearTimeout(introTimer);const b=$("#lvbody");if(b){b.classList.remove("go");b.onpointerdown=null}}
+function playIntro(b){
+  intro=false;
+  if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;
+  const DUR=2600,start=performance.now();introEnd=Date.now()+DUR;
+  b.classList.add("go");
+  b.querySelectorAll(":scope>.card").forEach((e,i)=>{e.classList.add("lvin");e.style.animationDelay=1.5+i*.15+"s"});
+  b.querySelectorAll(".lvlist>.lvrow").forEach((e,i)=>{e.classList.add("lvin");e.style.animationDelay=1.7+Math.min(i,8)*.08+"s"});
+  const nums=b.querySelectorAll("[data-count]");
+  const tick=now=>{
+    const k=introEnd?Math.min(1,Math.max(0,(now-start-900)/1400)):1;
+    nums.forEach(e=>{if(e.isConnected)e.textContent=t("{0} words",Math.round(e.dataset.count*k))});
+    if(k<1)requestAnimationFrame(tick);
+  };
+  tick(start);
+  b.onpointerdown=e=>{e.preventDefault();endIntro();b.addEventListener("click",c=>c.stopPropagation(),{capture:true,once:true})}; /* sentuh untuk melewati */
+  clearTimeout(introTimer);introTimer=setTimeout(endIntro,DUR);
+}
+/* data baru yang datang saat animasi berjalan ditampilkan setelah selesai */
+function refresh(){clearTimeout(refresh.id);const wait=introEnd-Date.now();if(wait>0){refresh.id=setTimeout(refresh,wait+50);return}if(TAB=="rank"&&$("#lvbody"))drawList()}
 function drawList(){
   const b=$("#lvbody");b.innerHTML=list();
   b.querySelectorAll("[data-who]").forEach(e=>e.onclick=()=>showPlayer(e.dataset.who));
   b.querySelectorAll("[data-set]").forEach(e=>e.onclick=()=>showSet(+e.dataset.set));
+  if(intro&&data)playIntro(b);
 }
 function rankPage(){
   const body=logged()?`<div id="lvbody"></div>`:`<section class="card"><p class="hint">${t("Sign in to see the leaderboard.")}</p><div class="row"><button id="lvin">${t("Sign in")}</button></div></section>`;
@@ -185,7 +232,8 @@ home=function(){
   if(TAB!="rank"){_home.apply(this,arguments);load();return}
   onLogin=false;applyIdentity();
   if(user&&!uname()){nameSetup();return}
-  rankPage();load();
+  if(!document.querySelector(".v-rank"))intro=true;
+  introEnd=0;rankPage();load();
 };
 /* setelah belajar, ambil ulang angka (beri waktu learn_log tersimpan) */
 const _rec=window.xRec;
