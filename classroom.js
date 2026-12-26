@@ -47,10 +47,11 @@ function reconcile(){
   return changed;
 }
 async function load(force){
-  if(!ok()||busy)return false;
+  if(!ok())return false;
+  while(busy){if(!force)return false;await busy} /* muat ulang paksa menunggu giliran, tidak dilewati */
   if(CL.uid!==user.id)Object.assign(CL,{classes:[],owned:[],isT:false,decks:{},last:0,panel:null,uid:user.id});
   if(!force&&Date.now()-CL.last<60000)return false;
-  busy=true;const sig=()=>JSON.stringify([CL.owned,CL.classes,CL.decks,CL.isT]),before=sig();let changed=false;
+  let done;busy=new Promise(r=>done=r);const sig=()=>JSON.stringify([CL.owned,CL.classes,CL.decks,CL.isT]),before=sig();let changed=false;
   try{
     const[a,b,c]=await Promise.all([SB.rpc("my_classes"),SB.from("classrooms").select("id,name,code,created_at").eq("teacher_id",user.id).order("created_at"),SB.from("teachers").select("user_id").eq("user_id",user.id).maybeSingle()]);
     if(a.error||b.error)throw(a.error||b.error);
@@ -61,7 +62,7 @@ async function load(force){
     CL.last=Date.now();
     changed=reconcile()||sig()!==before;
   }catch(x){console.warn("classroom:",x&&x.message||x)}
-  busy=false;return changed;
+  busy=false;done();return changed;
 }
 
 const badge=tc=>`<span class="role${tc?" t":""}">${LANG=="zh"?(tc?"老师":"学生"):t(tc?"Teacher":"Student")+" "+(tc?"老师":"学生")}</span>`;
