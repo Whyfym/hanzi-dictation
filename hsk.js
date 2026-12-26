@@ -25,7 +25,7 @@ async function add(){
   if(!ns.length){m.textContent=t("Select at least one deck.");return}
   const code=(($(".code2")||{}).textContent||"").trim();
   const{data:c,error:e1}=await SB.from("classrooms").select("id").eq("teacher_id",user.id).eq("code",code).maybeSingle();
-  if(e1||!c){m.textContent=e1?e1.message:"Class not found.";return}
+  if(e1||!c){m.textContent=e1?e1.message:t("Class not found.");return}
   const now=new Date().toISOString();
   const recs=babs(l).filter(([n])=>ns.includes(n)).map(([n,w])=>({class_id:c.id,deck:name(l,n),words:w.map(([h,p,mm])=>({h,p,m:mm,l:name(l,n)})),sents:[],updated_at:now}));
   const b=$("#hsg");b.disabled=true;
