@@ -256,7 +256,7 @@ function onMsg(m){
   else if(m.t=="r"||m.t=="end"){
     clearInterval(G.iv);G.on=true;
     const me=m.board.find(b=>b.id==G.id);if(me&&!me.ok&&G.q)G.miss.push({...G.q.w,s:G.q.type=="arrange"});
-    if(me&&G.q&&window.xRec)xRec(G.q.w,!!me.ok,"game");
+    if(me&&G.q&&window.xRec)xRec(G.q.type=="arrange"?{...G.q.w,t:G.q.toks}:G.q.w,!!me.ok,"game");
     if(m.t=="end"){if(G.finShown)return;G.finShown=true;G.ended=true;sessSave();fin(m)}else{sessSave();res(m)}
   }
 }
