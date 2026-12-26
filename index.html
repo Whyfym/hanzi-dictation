@@ -222,10 +222,10 @@ function profile(){
   const fd=x=>x?new Date(x).toLocaleDateString(loc,{year:"numeric",month:"long",day:"numeric"}):"-";
   const prov=(user.app_metadata&&user.app_metadata.provider)||"email";
   const c=(v,l)=>`<div><b>${v}</b><span>${t(l)}</span></div>`;
-  app.innerHTML=`${topbar()}<div class="view v-me"><section class="card"><div class="pfhead">${avHTML(myAv(),uname(),"xl")}<div><h2 style="font-size:1.4rem">${esc(uname())}</h2><div class="hint">${esc(user.email||"")}</div><div class="hint">${t("Sign-in method")}: ${prov=="google"?"Google":t("Email")}</div>
+  app.innerHTML=`${topbar()}<div class="view v-me"><section class="card"><div class="pfhead">${avHTML(myAv(),uname(),"xl",user.id)}<div><h2 style="font-size:1.4rem">${esc(uname())}</h2><div class="hint">${esc(user.email||"")}</div><div class="hint">${t("Sign-in method")}: ${prov=="google"?"Google":t("Email")}</div>
   <div class="row" style="margin-top:8px"><button class="ghost sm" id="chg">${t("Change photo")}</button>${md.avatar_v?`<button class="ghost sm" id="rmv">${t("Remove photo")}</button>`:""}<input type="file" id="pfile" accept="image/*" hidden></div><div id="pme" class="hint"></div></div></div>
   <div class="stats" style="margin-top:16px">${c(s.streak,"Day streak")}${c(s.today+"/"+s.goal,"Daily goal")}${c(s.due,"Due for review")}</div>
-  <h3>${t("New words learned")}</h3><div class="stats s4">${c(s.nw.today,"Today")}${c(s.nw.week,"This week")}${c(s.nw.month,"This month")}${c(s.nw.all,"All time")}</div>
+  <h3>${t("New words learned")}</h3><div class="stats s4">${c(s.nw.today,"Today")}${c(s.nw.week,"This week")}${c(s.nw.month,"This month")}${c(window.lvAll?lvAll(s.nw.all):s.nw.all,"All time")}</div>
   <div class="stats">${c(s.mastered,"Mastered")}${c(s.acc+"%","Accuracy")}${c(s.total,"Answers")}</div>
   <div class="stats"><div><b id="wk">-</b><span>${t("Points this week")}</span></div><div><b style="font-size:1rem">${esc(fd(user.created_at))}</b><span>${t("Joined")}</span></div></div>
   <p class="hint">${t("Last sign-in")}: ${esc(fd(user.last_sign_in_at))}</p>
@@ -349,7 +349,7 @@ function dock(){
 function bindDock(){app.querySelectorAll("[data-tab2]").forEach(b=>b.onclick=()=>{TAB=b.dataset.tab2;window.scrollTo(0,0);home()})}
 function topbar(){
   const nm=uname()||(guest?t("Guest"):"");
-  return `<header class="top"><div class="brand"><span class="seal">中</span><b>Zhongwenfy</b></div><div class="topr">${window.ntBell?ntBell():""}<button class="helpb" id="gd" aria-label="${t("Guide")}">?</button><button class="pfb" id="pf" aria-label="${t("Profile")}">${avHTML(myAv(),nm)}</button></div></header>`;
+  return `<header class="top"><div class="brand"><span class="seal">中</span><b>Zhongwenfy</b></div><div class="topr">${window.ntBell?ntBell():""}<button class="helpb" id="gd" aria-label="${t("Guide")}">?</button><button class="pfb" id="pf" aria-label="${t("Profile")}">${avHTML(myAv(),nm,"",user&&user.id)}</button></div></header>`;
 }
 function bindTop(){const p=$("#pf");if(p)p.onclick=()=>{TAB="me";window.scrollTo(0,0);home()};if(window.ntTop)ntTop()}
 
@@ -602,5 +602,6 @@ boot();
 <script src="match.js"></script>
 <script src="duicuo.js"></script>
 <script src="install.js"></script>
+<script src="level.js"></script>
 </body>
 </html>
