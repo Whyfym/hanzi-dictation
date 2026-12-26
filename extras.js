@@ -195,7 +195,7 @@ async function lb(){
   try{
     const{data,error}=await SB.rpc("weekly_words",{since:d.toISOString()});
     if(error){m.textContent=error.message;return}
-    const top=(data||[]).slice(0,10).map(r=>({name:r.name,score:Number(r.words),me:r.user_id===user.id,av:avUrl(r.user_id,r.avatar_v)}));
+    const top=(data||[]).slice(0,10).map(r=>({name:r.name,score:Number(r.words),me:r.user_id===user.id,uid:r.user_id,av:avUrl(r.user_id,r.avatar_v)}));
     o.innerHTML=top.length?xPodium(top):"";
     if(!top.length)m.textContent=t("No words learned yet this week.");
   }catch(x){}
@@ -224,12 +224,12 @@ st3.textContent=`.podwrap{position:relative;overflow:hidden;padding-top:4px}
 document.head.append(st3);
 window.xBars=(items,start=1,top)=>{
   top=top||Math.max(1,...items.map(x=>x.score));
-  return `<div class="bars">${items.map((x,i)=>`<div class="prow${x.me?" me":""}" style="--i:${i}"><span class="rk">${start+i}</span><span class="pn">${avHTML(x.av,x.name,"sm")}${esc(x.name)}</span><div class="pb2"><i style="--w:${Math.max(4,x.score/top*100)}%"></i></div><b>${x.score}</b></div>`).join("")}</div>`;
+  return `<div class="bars">${items.map((x,i)=>`<div class="prow${x.me?" me":""}" style="--i:${i}"><span class="rk">${start+i}</span><span class="pn">${avHTML(x.av,x.name,"sm",x.uid)}${esc(x.name)}</span><div class="pb2"><i style="--w:${Math.max(4,x.score/top*100)}%"></i></div><b>${x.score}</b></div>`).join("")}</div>`;
 };
 window.xPodium=(items,conf)=>{
   if(!items.length)return "";
   const H=[150,115,85],order=[1,0,2].filter(i=>items[i]),top=Math.max(1,items[0].score);
-  const col=i=>{const x=items[i];return `<div class="pcol r${i+1}${x.me?" me":""}"><div class="pav">${i==0?`<span class="crown">👑</span>`:""}${avHTML(x.av,x.name,"big")}</div><div class="pname">${esc(x.name)}</div><div class="pscore">${x.score}</div><div class="pbar" style="--h:${H[i]}px"><span>${i+1}</span></div></div>`};
+  const col=i=>{const x=items[i];return `<div class="pcol r${i+1}${x.me?" me":""}"><div class="pav">${i==0?`<span class="crown">👑</span>`:""}${avHTML(x.av,x.name,"big",x.uid)}</div><div class="pname">${esc(x.name)}</div><div class="pscore">${x.score}</div><div class="pbar" style="--h:${H[i]}px"><span>${i+1}</span></div></div>`};
   const cf=conf?Array.from({length:28},(_,k)=>`<i class="cf" style="--l:${Math.round(Math.random()*100)}%;--d:${(Math.random()*1.8).toFixed(2)}s;--c:${["#f59e0b","#f43f5e","#0ea5e9","#10b981","#8b5cf6"][k%5]}"></i>`).join(""):"";
   return `<div class="podwrap">${cf}<div class="podium">${order.map(col).join("")}</div>${items.length>3?xBars(items.slice(3),4,top):""}</div>`;
 };
