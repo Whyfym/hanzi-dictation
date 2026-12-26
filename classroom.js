@@ -261,7 +261,7 @@ function bindClass(){
     if(error){m.textContent=error.message;return}
     await load(true);home()};
 }
-const TILES=[["dict","听","Dictation","Hear it, write on paper"],["write","写","Write on screen","Draw each stroke"],["quiz","选","Meaning quiz","Pick, then confirm"],["flash","忆","Flashcards","Swipe right if you know it, left if not"],["lis","猜","Listen & guess","Hear it, then pick the answer"],["arr","排","Arrange sentence","Put words in order"],["typ","打","Mengetik","Type the hanzi with pinyin"],["tys","句","Type the sentence","Type instead of arranging"]];
+const TILES=[["dict","听","Dictation","Hear it, write on paper"],["write","写","Write on screen","Draw each stroke"],["quiz","选","Meaning quiz","Pick, then confirm"],["flash","忆","Flashcards","Swipe right if you know it, left if not"],["lis","猜","Listen & guess","Hear it, then pick the answer"],["arr","排","Arrange sentence","Put words in order"],["typ","打","Typing","Type the hanzi with pinyin"],["tys","句","Type the sentence","Type instead of arranging"]];
 function studyDeck(cid,idx){
   const r=(CL.decks[cid]||[])[idx];if(!r)return;
   const mk=l=>dedupe((l||[]).map(w=>({...w,l:r.deck})));
