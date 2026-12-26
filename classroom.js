@@ -109,14 +109,36 @@ async function loadPanel(){
   if(TAB=="class")home();
 }
 
+let dq="",df="";
+(()=>{const d=I18N.id,N={"Search decks":"Cari dek","All marks":"Semua tanda","Not yet":"Belum","Done":"Sudah","Repeat":"Ulangi","Done {0}/{1}":"Dikerjakan {0}/{1}","Score {0}%":"Nilai {0}%"};Object.keys(N).forEach(k=>{if(!(k in d))d[k]=N[k]})})();
+const MARKS=["Not yet","Done","Repeat"],sentOnly=r=>!!r&&!(r.words||[]).length&&(r.sents||[]).length>0;
+/* dek yang ada saat pertama kali dilihat tidak dianggap baru */
+function seenList(cid){
+  SET.seen=SET.seen||{};
+  if(!SET.seen[cid]){SET.seen[cid]=(CL.decks[cid]||[]).map(r=>r.deck);window.xQuiet?xQuiet(saveSet):saveSet()}
+  return SET.seen[cid];
+}
+function markSeen(cid,name){const l=seenList(cid);if(!l.includes(name)){l.push(name);saveSet()}}
+function filterDecks(){app.querySelectorAll("[data-dk]").forEach(e=>e.style.display=e.dataset.dk.toLowerCase().includes(dq.toLowerCase())&&(df===""||e.dataset.mk===df)?"":"none")}
+function bindDecks(cid){
+  const q=$("#dkq"),f=$("#dkf");if(!q)return;
+  q.oninput=()=>{dq=q.value.trim();filterDecks()};
+  f.onchange=()=>{df=f.value;filterDecks()};
+  app.querySelectorAll("[data-mark]").forEach(s=>s.onchange=()=>{const r=CL.decks[cid][+s.dataset.mark];(SET.mk=SET.mk||{})[cid+"|"+r.deck]=+s.value;s.closest("[data-dk]").dataset.mk=s.value;saveSet();filterDecks()});
+  filterDecks();
+}
+const opts=v=>MARKS.map((m,i)=>`<option value="${i}"${i==v?" selected":""}>${t(m)}</option>`).join("");
 function deckRows(cid,manage){
   const rs=CL.decks[cid]||[];
   if(!rs.length)return `<p class="hint">${t("No decks yet.")}</p>`;
-  return rs.map((r,i)=>{
+  const head=manage?"":`<div class="row" style="margin:0 0 6px"><input id="dkq" type="search" placeholder="${t("Search decks")}" value="${esc(dq)}" style="flex:1;min-width:0"><select id="dkf"><option value="">${t("All marks")}</option>${opts(df===""?-1:+df)}</select></div>`;
+  const seen=manage?null:seenList(cid);
+  return head+rs.map((r,i)=>{
+    const mk=(SET.mk||{})[cid+"|"+r.deck]||0;
     const ws=r.words||[],all=[...ws,...(r.sents||[])],s=window.xProgStats?xProgStats(all):{total:all.length,learned:0,mastered:0};
-    return `<div class="stu"><div class="sh"><span class="sn">${esc(r.deck)}</span><span class="hint">${t("{0} words, {1} sentences",ws.length,(r.sents||[]).length)}</span></div>
-    <div class="drw"><div class="dt"><span>${t("{0} of {1} learned",s.learned,s.total)}</span><span>${t("{0}% memorized",pct(s.mastered,s.total))}</span></div><div class="cbar"><i class="l" style="width:${pct(s.learned,s.total)}%"></i><i class="m" style="width:${pct(s.mastered,s.total)}%"></i></div></div>
-    <div class="row"><button class="sm" data-study="${i}">${t("Study")}</button>${manage?`<button class="ghost sm" data-rmd="${i}">${t("Remove")}</button>`:""}</div></div>`}).join("");
+    return `<div class="stu" data-dk="${esc(r.deck)}" data-mk="${mk}"><div class="sh"><span class="sn">${esc(r.deck)}${seen&&!seen.includes(r.deck)?` <b style="background:var(--red);color:#fff;border-radius:6px;padding:1px 6px;font-size:.75rem">新 xīn</b>`:""}</span><span class="hint">${t("{0} words, {1} sentences",ws.length,(r.sents||[]).length)}</span></div>
+    ${s.sent?`<div class="drw"><div class="dt"><span>${t("Done {0}/{1}",s.learned,s.total)}</span><span>${t("Score {0}%",pct(s.mastered,s.total))}</span></div>${bar(pct(s.learned,s.total),pct(s.mastered,s.total))}</div>`:`<div class="drw"><div class="dt"><span>${t("{0} of {1} learned",s.learned,s.total)}</span><span>${t("{0}% memorized",pct(s.mastered,s.total))}</span></div><div class="cbar"><i class="l" style="width:${pct(s.learned,s.total)}%"></i><i class="m" style="width:${pct(s.mastered,s.total)}%"></i></div></div>`}
+    <div class="row"><button class="sm" data-study="${i}">${t("Study")}</button>${manage?"":`<select data-mark="${i}">${opts(mk)}</select>`}${manage?`<button class="ghost sm" data-rmd="${i}">${t("Remove")}</button>`:""}</div></div>`}).join("");
 }
 const bar=(l,m)=>`<div class="cbar"><i class="l" style="width:${l}%"></i><i class="m" style="width:${m}%"></i></div>`;
 function mrows(md){
@@ -136,7 +158,7 @@ function studentsHTML(){
     return `<details class="stu"><summary><div class="sh">${avHTML(avUrl(m.student_id,pr.avatar_v),pr.name||"?","",m.student_id)}<span class="sn">${esc(pr.name||"?")}</span></div>
     ${rp.length?`<div class="ss"><span>${t("Last active")}: ${ago(last)}</span><span>🔥 ${sum.streak||0}</span><span>${t("This week")}: ${sum.new_week||0}</span><span>${t("Accuracy")}: ${pct(sum.correct||0,sum.answers||0)}%</span></div>`:`<div class="ss"><span>${t("No activity yet.")}</span></div>`}</summary>
     <div class="sdb"><div class="drw"><div class="dt"><b>${t("Class decks")}</b><span>${t("{0} of {1} learned",ln,tl)} · ${pct(ln,tl)}%</span></div>${bar(pct(ln,tl),pct(ms,tl))}</div>
-    ${dk.map(x=>`<div class="dsec"><div class="dt"><b>${esc(x.deck)}</b><span>${t("{0} of {1} learned",x.learned,x.total)} · ${pct(x.mastered,x.total)}% ${t("Mastered").toLowerCase()}</span></div>${bar(pct(x.learned,x.total),pct(x.mastered,x.total))}<div class="mm">${mrows(x.modes)}</div></div>`).join("")}
+    ${dk.map(x=>`<div class="dsec"><div class="dt"><b>${esc(x.deck)}</b><span>${sentOnly((CL.decks[CID]||[]).find(r=>r.deck===x.deck))?t("Done {0}/{1}",x.learned,x.total)+" · "+t("Score {0}%",pct(x.mastered,x.total)):t("{0} of {1} learned",x.learned,x.total)+" · "+pct(x.mastered,x.total)+"% "+t("Mastered").toLowerCase()}</span></div>${bar(pct(x.learned,x.total),pct(x.mastered,x.total))}<div class="mm">${mrows(x.modes)}</div></div>`).join("")}
     <p class="hint" style="margin:6px 0 0;font-size:11.5px">${t("Share of answers · accuracy")}</p>
     <h4>${t("Study methods")}</h4>${mrows(sum.modes)}
     <div class="row"><button class="ghost sm" data-rms="${m.student_id}">${t("Remove")}</button></div></div></details>`}).join("");
@@ -206,7 +228,8 @@ window.clsView=()=>{
 function bindClass(){
   const id=CID,tc=owns(id);
   if($("#clb"))$("#clb").onclick=()=>{TAB="learn";home()};
-  app.querySelectorAll("[data-study]").forEach(b=>b.onclick=()=>studyDeck(id,+b.dataset.study));
+  app.querySelectorAll("[data-study]").forEach(b=>b.onclick=()=>{if(!tc)markSeen(id,CL.decks[id][+b.dataset.study].deck);studyDeck(id,+b.dataset.study)});
+  if(!tc)bindDecks(id);
   if(!tc){
     if($("#clv"))$("#clv").onclick=async()=>{
       if(!confirm(t("Leave this class?")))return;
@@ -273,6 +296,8 @@ function studyDeck(cid,idx){
     CUR={ds:[r.deck]};pickCount(m,pool)});
 }
 window.clsOpen=openClass;
+const _rec=window.xRec;
+if(_rec)window.xRec=function(w){if(w&&w.l)CL.classes.forEach(c=>{if((CL.decks[c.class_id]||[]).some(r=>r.deck===w.l))markSeen(c.class_id,w.l)});return _rec.apply(this,arguments)};
 window.clsReload=()=>load(true).then(c=>{if(c&&(TAB=="home"||TAB=="learn"||TAB=="class"))home()});
 window.clsBind=()=>{
   if(!ok())return;
