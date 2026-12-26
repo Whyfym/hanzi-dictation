@@ -43,7 +43,7 @@ function reconcile(){
     if(arch.deck.length!==bd||arch.sents.length!==bs)changed=true;
   });
   if(JSON.stringify(nd)!==JSON.stringify(deck)||JSON.stringify(ns)!==JSON.stringify(sents)){deck=nd;sents=ns;changed=true}
-  if(changed)save();
+  if(changed){window.xQuiet?xQuiet(save):save()}
   return changed;
 }
 async function load(force){
