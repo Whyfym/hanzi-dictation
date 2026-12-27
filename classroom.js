@@ -147,6 +147,23 @@ function mrows(md){
   if(!tot)return `<p class="hint" style="margin:2px 0">-</p>`;
   return e.sort((a,b)=>b[1]-a[1]).map(([k,n,c2])=>`<div class="mrow"><span>${t(k=="game"?"Play":(MODE_LABEL[k]||k))}</span>${bar(pct(n,tot),pct(n,tot))}<b>${pct(n,tot)}%${c2==null?"":" · "+pct(c2,n)+"%"}</b></div>`).join("");
 }
+/* rincian per dek dibuka dengan ketukan, supaya daftar tidak panjang */
+(()=>{const d=I18N.id,N={"Search decks":"Cari dek","Share of answers · accuracy":"Porsi jawaban · akurasi"};Object.keys(N).forEach(k=>{if(!(k in d))d[k]=N[k]});
+const st=document.createElement("style");
+st.textContent=`#app details.dsec>summary,#app details.dmet>summary{display:block;cursor:pointer;list-style:none;padding:0;margin:0}
+#app details.dsec>summary::-webkit-details-marker,#app details.dmet>summary::-webkit-details-marker{display:none}
+#app details.dsec>summary::after,#app details.dmet>summary::after{content:none}
+.dsec .dh{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.dsec .dh b{min-width:0;overflow-wrap:anywhere}
+.dsec .dh:after,.dmet>summary:before{content:"▸";color:var(--mut);transition:transform .15s}
+.dmet>summary:before{display:inline-block;margin-right:6px}
+.dsec[open] .dh:after,.dmet[open]>summary:before{transform:rotate(90deg)}
+.dsec .dv{display:block;margin:2px 0 6px;color:var(--mut)}
+.dcol{text-align:right;margin:8px 0 2px;font-size:11.5px}`;
+document.head.append(st);
+document.addEventListener("input",e=>{if(!e.target.matches("[data-dsq]"))return;const q=e.target.value.trim().toLowerCase();e.target.closest(".sdb").querySelectorAll(".dsec").forEach(s=>s.style.display=s.dataset.name.toLowerCase().includes(q)?"":"none")});
+})();
+const colHint=()=>`<p class="hint dcol">${t("Share of answers · accuracy")}</p>`;
 function studentsHTML(){
   const P=CL.panel;
   if(!P)return `<p class="hint">${t("Loading")}</p>`;
@@ -158,9 +175,9 @@ function studentsHTML(){
     return `<details class="stu"><summary><div class="sh">${avHTML(avUrl(m.student_id,pr.avatar_v),pr.name||"?","",m.student_id)}<span class="sn">${esc(pr.name||"?")}</span></div>
     ${rp.length?`<div class="ss"><span>${t("Last active")}: ${ago(last)}</span><span>🔥 ${sum.streak||0}</span><span>${t("This week")}: ${sum.new_week||0}</span><span>${t("Accuracy")}: ${pct(sum.correct||0,sum.answers||0)}%</span></div>`:`<div class="ss"><span>${t("No activity yet.")}</span></div>`}</summary>
     <div class="sdb"><div class="drw"><div class="dt"><b>${t("Class decks")}</b><span>${t("{0} of {1} learned",ln,tl)} · ${pct(ln,tl)}%</span></div>${bar(pct(ln,tl),pct(ms,tl))}</div>
-    ${dk.map(x=>`<div class="dsec"><div class="dt"><b>${esc(x.deck)}</b><span>${sentOnly((CL.decks[CID]||[]).find(r=>r.deck===x.deck))?t("Done {0}/{1}",x.learned,x.total)+" · "+t("Score {0}%",pct(x.mastered,x.total)):t("{0} of {1} learned",x.learned,x.total)+" · "+pct(x.mastered,x.total)+"% "+t("Mastered").toLowerCase()}</span></div>${bar(pct(x.learned,x.total),pct(x.mastered,x.total))}<div class="mm">${mrows(x.modes)}</div></div>`).join("")}
-    <p class="hint" style="margin:6px 0 0;font-size:11.5px">${t("Share of answers · accuracy")}</p>
-    <h4>${t("Study methods")}</h4>${mrows(sum.modes)}
+    ${dk.length>3?`<input type="search" data-dsq placeholder="${t("Search decks")}" style="width:100%;box-sizing:border-box;margin:8px 0">`:""}
+    ${dk.map(x=>`<details class="dsec" data-name="${esc(x.deck)}"><summary><div class="dh"><b>${esc(x.deck)}</b></div><span class="dv">${sentOnly((CL.decks[CID]||[]).find(r=>r.deck===x.deck))?t("Done {0}/{1}",x.learned,x.total)+" · "+t("Score {0}%",pct(x.mastered,x.total)):t("{0} of {1} learned",x.learned,x.total)+" · "+pct(x.mastered,x.total)+"% "+t("Mastered").toLowerCase()}</span>${bar(pct(x.learned,x.total),pct(x.mastered,x.total))}</summary>${colHint()}<div class="mm">${mrows(x.modes)}</div></details>`).join("")}
+    <details class="dmet"><summary><b>${t("Study methods")}</b></summary>${colHint()}${mrows(sum.modes)}</details>
     <div class="row"><button class="ghost sm" data-rms="${m.student_id}">${t("Remove")}</button></div></div></details>`}).join("");
 }
 function alertCard(){
