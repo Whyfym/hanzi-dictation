@@ -29,7 +29,7 @@ function mine(){
   const box=$("#myl");if(!box)return;
   const act=new Set([...deck,...sents].map(w=>w.l));
   box.innerHTML=folders().length?folders().map((x,i)=>`<details class="ls"><summary><b>${esc(x.n)}</b> <span class="hint">${t("by {0}",esc(x.bank?x.by:uname()||x.by))}${x.bank?", "+t("From a code"):""}</span></summary>
-  <ul>${x.decks.map(n=>`<li>${esc(n)}${act.has(n)?"":` <span class="hint">(${t("archived")})</span>`}</li>`).join("")}</ul>
+  <ul>${[...x.decks].sort((a,b)=>a.localeCompare(b)).map(n=>`<li>${esc(n)}${act.has(n)?"":` <span class="hint">(${t("archived")})</span>`}</li>`).join("")}</ul>
   <div class="row"><button class="sm" data-fa="study" data-i="${i}">${t("Study this folder")}</button>${x.bank?"":`<button class="ghost sm" data-fa="edit" data-i="${i}">${t("Edit")}</button>${logged()?`<button class="ghost sm" data-fa="share" data-i="${i}">${t("Share a folder")}</button>`:""}`}<button class="link" data-fa="del" data-i="${i}">${t("Delete folder")}</button></div></details>`).join(""):`<p class="hint">${t("No folders yet.")}</p>`;
   box.querySelectorAll("[data-fa]").forEach(b=>b.onclick=()=>{
     const x=folders()[+b.dataset.i],a=b.dataset.fa;
@@ -53,7 +53,7 @@ function edit(x){
 }
 function item(f){
   return `<details class="ls" data-f="${esc(f.id)}"><summary><b>${esc(f.name)}</b> <span class="hint">${esc(f.owner_name)}, ${t("{0} words",f.words)}</span></summary>
-  <p class="hint">${f.deck_names.map(esc).join(", ")}</p>
+  <p class="hint">${[...f.deck_names].sort((a,b)=>a.localeCompare(b)).map(esc).join(", ")}</p>
   ${f.mine?`<p><b>${t("Code: {0}",esc(f.code))}</b></p><div class="row"><button class="sm" data-a="edit">${t("Edit")}</button><button class="ghost sm" data-a="code">${t("New code")}</button><button class="ghost sm" data-a="delete">${t("Remove")}</button></div>`
   :`<div class="row"><a href="https://instagram.com/${encodeURIComponent(f.instagram)}" target="_blank" rel="noopener noreferrer"><button class="ghost sm" tabindex="-1">Instagram @${esc(f.instagram)}</button></a></div>
   <div class="row"><input maxlength="8" autocapitalize="characters" autocomplete="off" placeholder="${t("Enter code")}" style="width:150px"><button class="sm" data-a="open">${t("Open")}</button><button class="link" data-a="report">${t("Report")}</button></div>`}
