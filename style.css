@@ -15,7 +15,7 @@ h1{font:800 2.4rem/1.1 var(--hz);margin:0}h2{font-size:1.05rem;font-weight:800;m
 @media(max-width:560px){.brand small{display:none}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:var(--sh)}
 .card>.hint:first-of-type{margin-top:0}
-textarea,select,input:not([type]),input[type=number],input[type=email],input[type=password]{font:14px/1.5 var(--hz);padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+textarea,select,input:not([type]),input[type=number],input[type=search],input[type=email],input[type=password]{font:14px/1.5 var(--hz);padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
 textarea{width:100%;margin-top:10px;resize:vertical}
 button{font:700 15px var(--ui);padding:11px 18px;border-radius:10px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer;transition:transform .08s,background .15s,border-color .15s}
 button:active{transform:translateY(1px)}button:disabled{opacity:.4;cursor:default}
