@@ -2,7 +2,9 @@
    Letakkan di folder yang sama dengan index.html dan muat SETELAH script utama. */
 (()=>{
 const NAT={numeric:true,sensitivity:"base"},_lc=String.prototype.localeCompare;
-String.prototype.localeCompare=function(b,l,o){return _lc.call(this,b,l,o||NAT)};
+/* urutan dek mengabaikan beda spasi dan kurung: "HSK1 (BAB 10)" sama gayanya dengan "HSK 1(bab 7)" */
+const tidy=x=>String(x).replace(/(\d)[\s()（）\[\]_-]+(?=\d)/g,"$1.").replace(/[\s()（）\[\]]+/g,"");
+String.prototype.localeCompare=function(b,l,o){return o?_lc.call(this,b,l,o):_lc.call(tidy(this),tidy(b),l,NAT)||_lc.call(this,b,l,NAT)};
 
 Object.assign(I18N.id,{"Type the hanzi with pinyin":"Ketik hanzi dengan pinyin","Listen, then type the hanzi":"Dengarkan, lalu ketik hanzinya","See the meaning, then type the hanzi":"Lihat artinya, lalu ketik hanzinya","How do you want to practise typing?":"Mau berlatih mengetik dengan cara apa?","Type the sentence":"Ketik kalimat","Type instead of arranging":"Ketik, bukan menyusun","Card order":"Urutan kartu","In order":"Urut","Random":"Acak"});
 Object.assign(I18N.zh,{"Type the hanzi with pinyin":"用拼音输入汉字","Listen, then type the hanzi":"听音后输入汉字","See the meaning, then type the hanzi":"看词义后输入汉字","How do you want to practise typing?":"你想怎样练习打字？","Type the sentence":"输入句子","Type instead of arranging":"用输入代替排列","Card order":"卡片顺序","In order":"按顺序","Random":"随机"});
