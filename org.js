@@ -16,7 +16,7 @@ document.head.append(st);
 const logged=()=>typeof user!="undefined"&&!!user&&!!SB;
 const rpc=async(n,a)=>{const{data,error}=await SB.rpc(n,a);if(error)throw error;return data};
 const tgl=d=>new Date(d).toLocaleDateString("id-ID");
-const inp=(id,ph)=>`<input id="${id}" placeholder="${ph}" maxlength="40" style="width:100%;box-sizing:border-box">`;
+const inp=(id,ph)=>`<input id="${id}" placeholder="${ph}" maxlength="40" style="width:100%;box-sizing:border-box;margin:0 0 8px">`;
 const status=o=>o.frozen?"Dibekukan":o.active?"Aktif sampai "+tgl(o.until):"Masa aktif habis "+tgl(o.until);
 const left=o=>Math.ceil((new Date(o.until)-Date.now())/864e5);
 const badge=o=>o.frozen?'<span class="ob x">Dibekukan</span>':left(o)<=0?`<span class="ob w">Masa aktif habis</span>`:left(o)<=7?`<span class="ob w">Habis dalam ${left(o)} hari</span>`:`<span class="ob">Aktif sampai ${tgl(o.until)}</span>`;
@@ -37,7 +37,7 @@ function card(){
   let h="";const mine=Object.values(more.seats)[0];
   if(o.role=="student")h=hero(o,o.frozen?"Sedang dibekukan":"Kamu belajar di");
   else if(o.role)h=hero(o,o.role=="admin"?"Kamu admin lembaga":"Kamu laoshi di")+tiles([[o.classes.length,"Kelas"],[o.classes.reduce((n,c)=>n+c.students,0),"Murid"],[o.until?Math.max(0,left(o)):0,"Hari tersisa"]])+(o.role=="admin"?`${seats(more.seats[more.mine])}<div class="row"><button id="orga">Buka panel admin</button></div>`:"");
-  else h=`<p class="hint">Untuk membuat kelas, bergabunglah dengan lembaga. <a href="https://instagram.com/${IG}" target="_blank" rel="noopener noreferrer">Daftar lewat @${IG}</a></p>${inp("orgn","Nama lembaga")}${inp("orgc","Kode lembaga")}<div class="row"><button id="orgr">Aktifkan lembaga</button></div>${inp("orgi","Kode undangan laoshi")}<div class="row"><button class="ghost" id="orgj">Gabung sebagai laoshi</button></div>`;
+  else h=`<p class="hint">Untuk membuat kelas, bergabunglah dengan lembaga.</p><div class="row"><a href="https://instagram.com/${IG}" target="_blank" rel="noopener noreferrer" style="text-decoration:none"><button tabindex="-1">Daftar lembaga</button></a></div><p class="hint" style="margin:14px 0 4px">Sudah punya kode?</p>${inp("orgn","Nama lembaga")}${inp("orgc","Kode lembaga")}<div class="row"><button id="orgr">Aktifkan lembaga</button></div>${inp("orgi","Kode undangan laoshi")}<div class="row"><button class="ghost" id="orgj">Gabung sebagai laoshi</button></div>`;
   return h+(o.owner?`<div class="row"><button class="ghost" id="orgo">Panel pemilik Zhongwenfy</button></div>`:"")+`<p class="hint" id="orgm" role="status"></p>`;
 }
 async function enter(code,name){
