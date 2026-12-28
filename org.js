@@ -36,10 +36,10 @@ async function load(){
 const _h=home;home=function(){
   _h.apply(this,arguments);
   const v=document.querySelector(".view");
-  if(TAB!="home"||!v||!logged()||$("#org"))return;
+  if(TAB!="learn"||!v||!logged()||$("#org"))return;
   if(who!==user.id){who=user.id;info=undefined}
   v.insertAdjacentHTML("afterbegin",`<section class="card wide" id="org"><h2>Lembaga <small class="hint">simulasi</small></h2><div id="orgb"></div></section>`);
   paint();load();
 };
-if(document.querySelector(".view")&&TAB=="home")home();
+if(document.querySelector(".view")&&TAB=="learn")home();
 })();
