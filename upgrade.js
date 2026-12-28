@@ -86,3 +86,20 @@ function typ(w,s){
 /* jika halaman sudah tergambar sebelum file ini selesai dimuat, gambar ulang agar fitur baru muncul */
 if(document.querySelector(".view"))home();
 })();
+
+/* animasi geser saat pindah halaman (arahnya mengikuti urutan menu bawah) */
+(()=>{
+const ORDER=["home","learn","words","play","rank","me"],root=document.getElementById("app");
+if(!root||!root.animate)return;
+document.documentElement.style.overflowX="clip";
+let last=null;
+new MutationObserver(()=>{
+  const v=root.querySelector(".view");
+  if(!v||v.dataset.slid)return;
+  v.dataset.slid="1";
+  const from=last;last=TAB;
+  if(from===null||from===TAB||matchMedia("(prefers-reduced-motion:reduce)").matches)return;
+  const x=ORDER.indexOf(TAB)>ORDER.indexOf(from)?48:-48;
+  v.animate([{transform:`translateX(${x}px)`,opacity:0},{transform:"none",opacity:1}],{duration:340,easing:"cubic-bezier(.22,1,.36,1)"});
+}).observe(root,{childList:true});
+})();
