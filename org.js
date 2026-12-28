@@ -96,8 +96,11 @@ async function owner(code){
   p.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{
     const n=b.dataset.name,v=prompt(`Hapus lembaga "${n}" secara permanen? Kelas dan progres murid tetap ada. Ketik nama lembaga untuk konfirmasi.`);
     if(v===null)return;
-    if(v.trim()!==n){$("#orgpm").textContent="Nama tidak cocok, lembaga tidak dihapus.";return}
-    act(()=>rpc("org_panel",{p_act:"delete",p_id:b.dataset.del}),()=>owner(code));
+    if(v.trim().toLowerCase()!==n.trim().toLowerCase()){alert("Nama tidak cocok, lembaga tidak dihapus.");return}
+    rpc("org_panel",{p_act:"delete",p_id:b.dataset.del}).then(list=>{
+      if((list||[]).some(o=>o.id===b.dataset.del))alert("Lembaga belum terhapus. Jalankan ulang org.sql versi terbaru di Supabase.");
+      owner(code);
+    }).catch(e=>alert("Gagal menghapus: "+e.message));
   });
   p.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>{
     const a=b.dataset.o,m=+$("#orgmo").value;
