@@ -1,4 +1,4 @@
-/* SIMULASI Lembaga (branch "lembaga"). Butuh org.sql. */
+/* Lembaga. Butuh org.sql, org2.sql, org_wajib.sql. */
 (()=>{
 const IG="whyfy_",msg={bad:"Kode salah atau sudah tidak berlaku.",wait:"Terlalu banyak percobaan. Tunggu 15 menit.",has:"Akun ini sudah tergabung di lembaga."};
 let info,who,err="",busy=false,more={seats:{},pays:[],log:[]};
@@ -26,6 +26,28 @@ const seats=s=>s?`<p class="hint" style="margin:8px 0 0">Kursi murid: ${s.used} 
 const item=(seal,a,b,c="")=>`<div class="orow"><i>${seal}</i><div><b>${a}</b><div class="hint">${b}</div></div>${c}</div>`;
 const history=(a,name)=>a.length?a.map(x=>`<p class="hint" style="margin:4px 0">${tgl(x.at)} ${name?esc(x.org_name||"")+": ":""}${esc(x.act)}</p>`).join(""):'<p class="hint">Belum ada.</p>';
 async function extra(a){try{more={seats:{},pays:[],log:[],mine:null,...await rpc("org_more",a)}}catch(e){console.warn("org_more:",e.message)}}
+/* peran hanya mengatur tampilan; hak akses tetap diperiksa di database */
+const ROLES=[["murid","Murid"],["laoshi","Laoshi"],["lembaga","Lembaga"]];
+const role=()=>(user&&user.user_metadata||{}).zw_role||"";
+async function setRole(r){
+  const{data,error}=await SB.auth.updateUser({data:{zw_role:r}});
+  if(error){alert("Peran gagal disimpan: "+error.message);return false}
+  user.user_metadata={...user.user_metadata,...(data&&data.user&&data.user.user_metadata),zw_role:r};return true;
+}
+const roleButtons=()=>`<div class="row">${ROLES.map(([v,n])=>`<button class="ghost" data-role="${v}">${n}</button>`).join("")}</div>`;
+/* pilihan peran di layar pembuatan username */
+function addRole(){
+  const f=$("#nf");if(!f||$("#orgrole"))return;
+  f.querySelector(".row").insertAdjacentHTML("beforebegin",`<fieldset id="orgrole" style="border:0;padding:0;margin:8px 0"><legend style="font-weight:700;font-size:14px">Daftar sebagai</legend>${ROLES.map(([v,n])=>`<label style="display:inline-flex;gap:6px;align-items:center;margin:6px 16px 0 0"><input type="radio" name="zwr" value="${v}">${n}</label>`).join("")}</fieldset>`);
+  const save=f.onsubmit;
+  f.onsubmit=async e=>{
+    e.preventDefault();
+    const c=f.querySelector("[name=zwr]:checked");
+    if(!c){$("#ne").textContent="Pilih dulu: Murid, Laoshi, atau Lembaga.";return}
+    if(await setRole(c.value))save.call(f,e);
+  };
+}
+const _ns=nameSetup;nameSetup=function(){_ns.apply(this,arguments);addRole()};
 async function load(){
   if(busy||!logged())return;busy=true;who=user.id;
   try{info=await rpc("org_me");err="";await extra()}catch(e){info=null;err=e.message}
@@ -35,9 +57,11 @@ function card(){
   const o=info;
   if(!o)return `<p class="hint">${err?"Data lembaga gagal dimuat: "+esc(err):"Memuat..."}</p>`;
   let h="";const mine=Object.values(more.seats)[0];
-  if(o.role=="student")h=hero(o,o.frozen?"Sedang dibekukan":"Kamu belajar di");
-  else if(o.role)h=hero(o,o.role=="admin"?"Kamu admin lembaga":"Kamu laoshi di")+tiles([[o.classes.length,"Kelas"],[o.classes.reduce((n,c)=>n+c.students,0),"Murid"],[o.until?Math.max(0,left(o)):0,"Hari tersisa"]])+(o.role=="admin"?`${seats(more.seats[more.mine])}<div class="row"><button id="orga">Buka panel admin</button></div>`:"");
-  else h=`<p class="hint">Untuk membuat kelas, bergabunglah dengan lembaga.</p><div class="row"><a href="https://instagram.com/${IG}" target="_blank" rel="noopener noreferrer" style="text-decoration:none"><button tabindex="-1">Daftar lembaga</button></a></div><p class="hint" style="margin:14px 0 4px">Sudah punya kode?</p>${inp("orgn","Nama lembaga")}${inp("orgc","Kode lembaga")}<div class="row"><button id="orgr">Aktifkan lembaga</button></div>${inp("orgi","Kode undangan laoshi")}<div class="row"><button class="ghost" id="orgj">Gabung sebagai laoshi</button></div>`;
+  if(o.role=="student"&&role()!="laoshi"&&role()!="lembaga")h=hero(o,o.frozen?"Sedang dibekukan":"Kamu belajar di");
+  else if(o.role=="admin"||o.role=="teacher")h=hero(o,o.role=="admin"?"Kamu admin lembaga":"Kamu laoshi di")+tiles([[o.classes.length,"Kelas"],[o.classes.reduce((n,c)=>n+c.students,0),"Murid"],[o.until?Math.max(0,left(o)):0,"Hari tersisa"]])+(o.role=="admin"?`${seats(more.seats[more.mine])}<div class="row"><button id="orga">Buka panel admin</button></div>`:"");
+  else if(role()=="lembaga")h=`<p class="hint">Untuk membuat kelas, bergabunglah dengan lembaga.</p><div class="row"><a href="https://instagram.com/${IG}" target="_blank" rel="noopener noreferrer" style="text-decoration:none"><button tabindex="-1">Daftar lembaga</button></a></div><p class="hint" style="margin:14px 0 4px">Sudah punya kode?</p>${inp("orgn","Nama lembaga")}${inp("orgc","Kode lembaga")}<div class="row"><button id="orgr">Aktifkan lembaga</button></div>`;
+  else if(role()=="laoshi")h=`<p class="hint">Masukkan kode undangan dari admin lembagamu.</p>${inp("orgi","Kode undangan laoshi")}<div class="row"><button class="ghost" id="orgj">Gabung sebagai laoshi</button></div>`;
+  else if(!role())h=`<p class="hint">Kamu memakai Zhongwenfy sebagai apa?</p>${roleButtons()}`;
   return h+(o.owner?`<div class="row"><button class="ghost" id="orgo">Panel pemilik Zhongwenfy</button></div>`:"")+`<p class="hint" id="orgm" role="status"></p>`;
 }
 async function enter(code,name){
@@ -48,6 +72,7 @@ function bind(){
   const on=(id,f)=>{const e=$(id);if(e)e.onclick=f};
   on("#orgr",()=>{const n=$("#orgn").value.trim();if(n.length<2){$("#orgm").textContent="Isi nama lembaga.";return}enter($("#orgc").value,n)});
   on("#orgj",()=>enter($("#orgi").value,null));
+  document.querySelectorAll("#org [data-role]").forEach(b=>b.onclick=async()=>{if(await setRole(b.dataset.role))draw(true)});
   on("#orga",admin);on("#orgo",()=>owner());
 }
 function page(title,body){
@@ -118,14 +143,22 @@ function draw(fresh){
     const el=[...brand.querySelectorAll("*")].find(e=>!e.childElementCount&&e.textContent.trim()=="Zhongwenfy")||brand;
     el.insertAdjacentHTML("beforeend",`<small class="orgfor" style="display:block;font-size:.75rem;line-height:1.2;color:var(--mut);font-weight:700">For ${esc(info.name)}</small>`);
   }
+  if(TAB=="me"&&!$("#orgpr")){
+    v.insertAdjacentHTML("beforeend",`<section class="card" id="orgpr"><h2>Peran</h2><select id="orgps">${role()?"":'<option value="">Pilih peran</option>'}${ROLES.map(([x,n])=>`<option value="${x}"${x==role()?" selected":""}>${n}</option>`).join("")}</select></section>`);
+    $("#orgps").onchange=e=>{if(e.target.value)setRole(e.target.value)};
+  }
   if(TAB!="learn")return;
   const cls=v.querySelector(".card.cls");let box=$("#org");
   if(!cls)return;
-  if(!box){cls.insertAdjacentHTML("beforebegin",`<section class="card wide" id="org"><h2>Lembaga <small class="hint">simulasi</small></h2><div></div></section>`);box=$("#org");fresh=true}
-  if(fresh){box.lastElementChild.innerHTML=card();bind()}
+  /* murid tidak melihat kartu lembaga, hanya gabung kelas */
+  const hide=info&&role()=="murid"&&!info.owner&&!info.role;
+  if(hide){if(box)box.remove()}
+  else if(!box){cls.insertAdjacentHTML("beforebegin",`<section class="card wide" id="org"><h2>Lembaga</h2><div></div></section>`);box=$("#org");fresh=true}
+  if(!hide&&fresh){box.lastElementChild.innerHTML=card();bind()}
   /* membuat kelas hanya untuk anggota lembaga */
-  if(!info||(info.role!="admin"&&info.role!="teacher")||info.frozen)["#ncb","#tb"].forEach(s=>{const e=cls.querySelector(s);if(e)e.closest(".row").style.display="none"});
+  if(!info||(info.role!="admin"&&info.role!="teacher")||info.frozen||info.active===false){const e=cls.querySelector("#ncb");if(e)e.closest(".row").style.display="none"}
+  const tb=cls.querySelector("#tb");if(tb)tb.closest(".row").style.display="none"; /* sandi laoshi sudah dimatikan */
 }
-new MutationObserver(()=>draw()).observe(document.getElementById("app"),{childList:true});
-draw();
+new MutationObserver(()=>{addRole();draw()}).observe(document.getElementById("app"),{childList:true});
+addRole();draw();
 })();
