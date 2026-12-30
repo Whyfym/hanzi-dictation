@@ -11,7 +11,7 @@ st.textContent=`.oh{position:relative;overflow:hidden;border-radius:18px;padding
 .os{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.os div{text-align:center;padding:10px 4px;border-radius:14px;background:var(--soft)}.os b{display:block;font-size:1.5rem}.os span{font-size:.75rem;color:var(--mut)}
 .om{height:8px;border-radius:8px;background:var(--soft);overflow:hidden;margin:4px 0}.om i{display:block;height:100%;background:linear-gradient(90deg,#dc2626,#fbbf24);transition:width .6s}
 .orow{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--soft)}.orow:last-child{border:0}.orow>i{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font:800 1.1rem var(--hz);background:#dc2626;color:#fff}#orgp .orow>button{flex:none;width:auto;margin:0;padding:6px 0}.orow>div{flex:1;min-width:0;overflow-wrap:anywhere}
-#orgp h3{margin:0 0 6px}#orgp input,#orgp select{min-width:0}`;
+#orgp h3{margin:0 0 6px}.omn summary{list-style:none;cursor:pointer;padding:4px 10px;font-weight:800}.omn summary::-webkit-details-marker{display:none}.omn[open]>div{display:grid;gap:6px;margin-top:4px}#orgp input,#orgp select{min-width:0}`;
 document.head.append(st);
 const logged=()=>typeof user!="undefined"&&!!user&&!!SB;
 const rpc=async(n,a)=>{const{data,error}=await SB.rpc(n,a);if(error)throw error;return data};
@@ -24,7 +24,8 @@ const hero=(o,sub)=>`<div class="oh"><small>${sub}</small><h3>${esc(o.name)}</h3
 const tiles=a=>`<div class="os">${a.map(([n,l])=>`<div><b>${n}</b><span>${l}</span></div>`).join("")}</div>`;
 const seats=s=>s?`<p class="hint" style="margin:8px 0 0">Kursi murid: ${s.used} dari ${s.max}</p><div class="om"><i style="width:${Math.min(100,s.used/s.max*100)}%"></i></div>`:"";
 const item=(seal,a,b,c="")=>`<div class="orow"><i>${seal}</i><div><b>${a}</b><div class="hint">${b}</div></div>${c}</div>`;
-const history=(a,name)=>a.length?a.map(x=>`<p class="hint" style="margin:4px 0">${tgl(x.at)} ${name?esc(x.org_name||"")+": ":""}${esc(x.act)}</p>`).join(""):'<p class="hint">Belum ada.</p>';
+const menu=(k,id)=>`<details class="omn"><summary aria-label="Pilihan">⋮</summary><div><button class="ghost sm" data-e="note" data-k="${k}" data-i="${id}">Tambah catatan</button><button class="ghost sm" data-e="delete" data-k="${k}" data-i="${id}">Hapus</button></div></details>`;
+const history=a=>a.map(x=>item("记",esc(x.act),`${tgl(x.at)} ${esc(x.org_name||"")}${x.note?". "+esc(x.note):""}`,menu("log",x.id))).join("")||'<p class="hint">Belum ada.</p>';
 async function extra(a){try{more={seats:{},pays:[],log:[],mine:null,...await rpc("org_more",a)}}catch(e){console.warn("org_more:",e.message)}}
 /* peran hanya mengatur tampilan; hak akses tetap diperiksa di database */
 const ROLES=[["murid","Murid"],["laoshi","Laoshi"],["lembaga","Lembaga"]];
@@ -86,10 +87,9 @@ const act=async(f,then)=>{try{await f();await then()}catch(e){$("#orgpm").textCo
 function admin(){
   const o=info;
   const p=page("Panel admin",`${hero(o,"Lembaga")}${tiles([[o.classes.length,"Kelas"],[o.teachers.length,"Laoshi"],[o.classes.reduce((a,c)=>a+c.students,0),"Murid"]])}${seats(more.seats[more.mine])}
-  <section class="card"><h3>Kelas</h3>${o.classes.map(c=>item("班",esc(c.name),`${esc(c.teacher||"?")}, ${c.students} murid`)).join("")}${o.frozen?"":`${inp("orgk","Nama kelas baru")}<div class="row"><button id="orgkb">Buat kelas</button><button class="ghost" id="orgdl">Unduh laporan (Excel)</button></div>`}</section>
+  <section class="card"><h3>Kelas</h3>${(more.classes||[]).map(c=>item("班",esc(c.name),`${esc(c.teacher||"?")}, ${c.students} murid`,o.frozen?"":`<button class="link" data-dc="${c.id}" data-name="${esc(c.name)}">Hapus</button>`)).join("")}${o.frozen?"":`${inp("orgk","Nama kelas baru")}<div class="row"><button id="orgkb">Buat kelas</button><button class="ghost" id="orgdl">Unduh laporan (Excel)</button></div>`}</section>
   <section class="card"><h3>Laoshi</h3>${o.teachers.map(x=>item("师",esc(x.name||"?"),"Pengajar",`<button class="link" data-kick="${esc(x.id)}">Keluarkan</button>`)).join("")}<p>Kode undangan: <b>${esc(o.invite)}</b></p><div class="row"><button class="ghost sm" id="orgiv">Ganti kode</button></div></section>
-  <section class="card"><h3>Perpanjang</h3>${inp("orgp2","Kode perpanjangan")}<div class="row"><button class="ghost" id="orgpb">Perpanjang</button></div><p class="hint" id="orgm"></p></section>
-  <section class="card"><h3>Riwayat</h3>${history(more.log)}</section>`);
+  <section class="card"><h3>Perpanjang</h3>${inp("orgp2","Kode perpanjangan")}<div class="row"><button class="ghost" id="orgpb">Perpanjang</button></div><p class="hint" id="orgm"></p></section>`);
   if($("#orgdl"))$("#orgdl").onclick=()=>act(async()=>{
     const r=await rpc("org_report");
     if(!r.length)throw new Error("Belum ada murid untuk dilaporkan.");
@@ -99,6 +99,12 @@ function admin(){
   },async()=>{});
   const again=async()=>{await load();admin()};
   if($("#orgkb"))$("#orgkb").onclick=()=>{const n=$("#orgk").value.trim();if(n)act(async()=>{await rpc("create_class",{p_name:n});if(window.clsReload)clsReload()},again)};
+  p.querySelectorAll("[data-dc]").forEach(b=>b.onclick=()=>{
+    const n=b.dataset.name,v=prompt(`Hapus kelas "${n}"? Dek, anggota, dan progres kelas ini ikut terhapus permanen. Ketik nama kelas untuk konfirmasi.`);
+    if(v===null)return;
+    if(v.trim().toLowerCase()!==n.trim().toLowerCase()){alert("Nama tidak cocok, kelas tidak dihapus.");return}
+    act(async()=>{await rpc("org_delete_class",{p_class:b.dataset.dc});if(window.clsReload)clsReload()},again);
+  });
   $("#orgiv").onclick=()=>act(()=>rpc("org_admin",{p_act:"invite"}),again);
   p.querySelectorAll("[data-kick]").forEach(b=>b.onclick=()=>{if(confirm("Keluarkan laoshi ini?"))act(()=>rpc("org_admin",{p_act:"kick",p_id:b.dataset.kick}),again)});
   $("#orgpb").onclick=async()=>{if(await enter($("#orgp2").value,o.name))admin()};
@@ -107,8 +113,15 @@ async function owner(code){
   let list;try{list=await rpc("org_panel");await extra()}catch(e){alert(e.message);return}
   const p=page("Panel pemilik",`${tiles([[list.length,"Lembaga"],[list.reduce((a,o)=>a+o.students,0),"Murid"],[list.filter(o=>left(o)<=7).length,"Perlu perhatian"]])}<section class="card"><h3>Buat kode lembaga</h3><div class="row"><select id="orgmo">${[1,3,6,12].map(m=>`<option value="${m}"${m==6?" selected":""}>${m} bulan</option>`).join("")}</select><button id="orgcb">Buat kode</button></div>${code?`<p>Kode (sekali pakai, 7 hari): <b>${esc(code)}</b></p>`:""}</section>
   ${list.map(o=>`<section class="card">${hero(o,`${o.classes} kelas, ${o.teachers} pengajar`)}${seats(more.seats[o.id])}<div class="row"><button class="ghost sm" data-o="extend" data-id="${o.id}">Perpanjang</button><button class="${o.frozen?"":"ghost "}sm" data-o="${o.frozen?"unfreeze":"freeze"}" data-id="${o.id}">${o.frozen?"Aktifkan lagi":"Bekukan"}</button><button class="ghost sm" data-m="limit" data-id="${o.id}">Batas murid</button><button class="ghost sm" data-m="pay" data-id="${o.id}">Catat bayar</button><button class="link" data-del="${o.id}" data-name="${esc(o.name)}">Hapus</button></div></section>`).join("")}
-  <section class="card"><h3>Pembayaran</h3>${more.pays.map(x=>item("￥",esc(x.org_name||"?"),`${tgl(x.at)} ${esc(x.note||"")}`,`<b>${Number(x.amount).toLocaleString("id-ID")}</b>`)).join("")||'<p class="hint">Belum ada.</p>'}</section>
-  <section class="card"><h3>Riwayat</h3>${history(more.log,true)}</section>`);
+  <section class="card"><h3>Pembayaran</h3>${more.pays.map(x=>item("￥",esc(x.org_name||"?"),`${tgl(x.at)} ${esc(x.note||"")}`,`<b>${Number(x.amount).toLocaleString("id-ID")}</b>${menu("pay",x.id)}`)).join("")||'<p class="hint">Belum ada.</p>'}</section>
+  <section class="card"><h3>Riwayat</h3>${history(more.log)}</section>`);
+  p.querySelectorAll("[data-e]").forEach(b=>b.onclick=()=>{
+    const del=b.dataset.e=="delete";
+    if(del&&!confirm("Hapus baris ini secara permanen?"))return;
+    const note=del?null:prompt("Catatan:");
+    if(!del&&note===null)return;
+    act(()=>rpc("org_edit",{p_kind:b.dataset.k,p_id:+b.dataset.i,p_act:b.dataset.e,p_note:note}),()=>owner(code));
+  });
   p.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{
     const pay=b.dataset.m=="pay",v=prompt(pay?"Jumlah yang dibayar (angka saja):":"Batas jumlah murid:");
     if(v===null)return;
