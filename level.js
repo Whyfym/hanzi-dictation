@@ -16,7 +16,7 @@ ru:["Рейтинг","Уровень {0}","Ещё {0} слов до уровня
 Object.keys(T).forEach(l=>{const d=I18N[l]||(I18N[l]={});KEYS.forEach((k,i)=>{if(!(k in d))d[k]=T[l][i]})});})();
 
 const st=document.createElement("style");
-st.textContent=`.lvf{position:relative;display:inline-flex;flex:none;border-radius:50%;padding:3px;vertical-align:middle;isolation:isolate}
+st.textContent=`.v-rank .chip2.on{background:var(--red);color:#fff;border-color:var(--red)}.lvf{position:relative;display:inline-flex;flex:none;border-radius:50%;padding:3px;vertical-align:middle;isolation:isolate}
 .lvf>.av2{margin:0;position:relative;z-index:1}
 .lvf>svg{position:absolute;left:-18%;top:-18%;width:136%;height:136%;overflow:visible;pointer-events:none;z-index:2}
 .lvf>b{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);min-width:18px;height:16px;padding:0 5px;box-sizing:border-box;border-radius:5px;background:var(--lvb,#6b7280);color:var(--lvt,#fff);border:1.5px solid var(--card);font:800 10px/13px var(--ui);text-align:center;z-index:3}
@@ -107,6 +107,8 @@ defs.innerHTML=`<svg width="0" height="0" style="position:absolute" aria-hidden=
 document.body.append(defs);
 const art=k=>`<svg aria-hidden="true"><use href="#lvt${k}"/></svg>`;
 
+let league=false;
+Object.assign(I18N.id,{"League {0}":"Liga {0}"});
 let data=null,failed=false,at=0,busy=null,timer;
 const logged=()=>typeof user!="undefined"&&!!user&&!!SB;
 const mine=()=>data&&logged()?data.get(user.id):null;
@@ -160,10 +162,11 @@ const spot=(x,r)=>x?`<button class="lvp p${r}" data-who="${esc(x.id)}" style="--
 const me=()=>mine()||{id:user.id,name:uname(),n:0,av:(user.user_metadata||{}).avatar_v};
 function list(){
   if(!data)return `<p class="hint">${t(failed?"Could not load the leaderboard.":"Loading")}</p>`;
-  const all=[...data.values()].filter(x=>Date.now()-x.last<=ACTIVE).sort((a,b)=>b.n-a.n);
+  const lg=tier(me().n);
+  const all=[...data.values()].filter(x=>Date.now()-x.last<=ACTIVE&&(!league||tier(x.n)===lg)).sort((a,b)=>b.n-a.n);
   const m=me(),i=all.findIndex(x=>x.id===user.id),g=progress(m.n),top=Math.max(1,(all[0]||m).n);
   const sets=TIER.map((need,k)=>`<button class="lvset${m.n<need?" lock":""}" data-set="${k}"><span class="lvf t${k+1}"><span class="av2">${SEAL[k]}</span>${art(k+1)}</span><b>${t(NAMES[k])}</b><small>${t("From {0} words",need)}</small></button>`).join("");
-  return `${all.length?`<div class="lvpod">${spot(all[1],2)}${spot(all[0],1)}${spot(all[2],3)}</div>`:`<section class="card"><p class="hint">${t("No active learners yet.")}</p></section>`}
+  return `<div class="chips" style="justify-content:center">${[[1,t("League {0}",t(NAMES[lg-1]))],[0,"Global"]].map(([v,n])=>`<button class="chip2${!!v===league?" on":""}" data-lg="${v}" aria-pressed="${!!v===league}">${SEAL[lg-1]&&v?SEAL[lg-1]+" ":""}${n}</button>`).join("")}</div>${all.length?`<div class="lvpod">${spot(all[1],2)}${spot(all[0],1)}${spot(all[2],3)}</div>`:`<section class="card"><p class="hint">${t("No active learners yet.")}</p></section>`}
   <section class="card"><h3 style="margin:0 0 4px">${t("Your position")}</h3>${row(m,i<0?"-":i+1,top)}<p class="hint" style="margin:8px 0 0">${t("{0} more words to level {1}",g.left,level(m.n)+1)}</p>${bar(g.pct)}</section>
   ${all.length>3?`<section class="card lvlist">${all.slice(3).map((x,k)=>row(x,k+4,top)).join("")}</section>`:""}
   <section class="card"><h3 style="margin:0">${t("Frame collection")}</h3><div class="lvsets">${sets}</div></section>`;
@@ -213,6 +216,7 @@ function refresh(){clearTimeout(refresh.id);const wait=introEnd-Date.now();if(wa
 function drawList(){
   const b=$("#lvbody");b.innerHTML=list();
   b.querySelectorAll("[data-who]").forEach(e=>e.onclick=()=>showPlayer(e.dataset.who));
+  b.querySelectorAll("[data-lg]").forEach(e=>e.onclick=()=>{league=e.dataset.lg=="1";intro=true;drawList()});
   b.querySelectorAll("[data-set]").forEach(e=>e.onclick=()=>showSet(+e.dataset.set));
   if(intro&&data)playIntro(b);
 }
