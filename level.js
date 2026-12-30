@@ -2,7 +2,7 @@
    Muat paling akhir. Butuh fungsi SQL user_levels() (lihat level.sql).
    Level 1-10 naik tiap 50 kata; level 11 mulai di 500 kata lalu naik tiap 75 kata. */
 (()=>{
-const ACTIVE=30*864e5,TIER=[0,200,500,800,1100,1500];
+const ACTIVE=30*864e5,TIER=[0,200,500,800,1100,1500,2100,2800];
 const level=n=>n<500?Math.floor(n/50)+1:11+Math.floor((n-500)/75);
 const nextAt=n=>n<500?(Math.floor(n/50)+1)*50:500+(Math.floor((n-500)/75)+1)*75;
 const tier=n=>TIER.filter(x=>n>=x).length;
@@ -26,6 +26,12 @@ st.textContent=`.v-rank .chip2.on{background:var(--red);color:#fff;border-color:
 .lvf.xl{padding:6px}.lvf.xl>b{bottom:-12px;min-width:34px;height:24px;border-radius:8px;font-size:14px;line-height:21px}
 .lvf.t2{--lvb:#047857}.lvf.t3{--lvb:#1d4ed8}.lvf.t4{--lvb:#7e22ce}.lvf.t5{--lvb:#f59e0b;--lvt:#3b2a00}.lvf.t6{--lvb:#ecfeff;--lvt:#075985}
 .lvf.t3{filter:drop-shadow(0 0 3px #3b82f688)}.lvf.t4{filter:drop-shadow(0 0 5px #a855f7aa)}.lvf.t5{filter:drop-shadow(0 0 6px #f59e0bbb)}.lvf.t6{filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 8px #22d3ee)}
+.lvf.t7{--lvb:#ea580c;filter:drop-shadow(0 0 5px #fb923c) drop-shadow(0 0 12px #dc2626)}.lvf.t8{--lvb:#7f1d1d;--lvt:#fde047;filter:drop-shadow(0 0 4px #fde047) drop-shadow(0 0 14px #b91c1c)}
+.lvf.xl.t7>b,.lvf.xl.t8>b{bottom:-40px}.lvp>.lvf.t7>b,.lvp>.lvf.t8>b{bottom:-20px}.lvbig .t7,.lvbig .t8{margin-bottom:20px}.lvp>.lvf.t7,.lvp>.lvf.t8{margin-bottom:18px}
+.phw{transform-origin:16px 52px;animation:phflap 1.8s ease-in-out infinite}.phtail{transform-origin:50px 86px;animation:phsway 2.4s ease-in-out infinite}.phember{animation:phrise 2.4s linear infinite}
+.drbody{transform-origin:50px 50px;animation:lvspin 7s linear infinite}.drpearl{transform-origin:50px 101px;animation:lvtw2 1.6s ease-in-out infinite}
+@keyframes phflap{50%{transform:rotate(11deg)}}@keyframes phsway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}@keyframes phrise{from{opacity:1}to{opacity:0;transform:translateY(-34px)}}@keyframes lvtw2{50%{transform:scale(1.18)}}
+.lvlist .lvf *,.stu .lvf *,.lvsets .lvf *{animation:none!important}.lvlist .phember,.stu .phember,.lvsets .phember{display:none}
 /* kilau berputar hanya untuk bingkai yang dianimasikan */
 .lvf::after{content:"";position:absolute;inset:-1px;border-radius:50%;z-index:2;pointer-events:none;opacity:0;background:conic-gradient(transparent 0 72%,#fff 84%,transparent 96%);-webkit-mask:radial-gradient(closest-side,transparent 80%,#000 82%);mask:radial-gradient(closest-side,transparent 80%,#000 82%)}
 .lvf.t4::after,.lvf.t5::after,.lvf.t6::after{opacity:.9;animation:lvspin 2.8s linear infinite}
@@ -84,11 +90,11 @@ st.textContent=`.v-rank .chip2.on{background:var(--red);color:#fff;border-color:
 .lvbig .av2{width:128px;height:128px;font-size:3.4rem}.lvbig img.av2,.lvbig span.av2[style]{color:#fff}
 @keyframes lvspin{to{transform:rotate(360deg)}}
 @keyframes lvin{from{opacity:0;transform:scale(.9)}}
-@media(prefers-reduced-motion:reduce){.lvf::after,.lvbox,.lvlamp{animation:none!important}.lvbig>div{transition:none}}`;
+@media(prefers-reduced-motion:reduce){.lvf::after,.lvf *,.lvbox,.lvlamp{animation:none!important}.lvbig>div{transition:none}}`;
 document.head.append(st);
 
 /* gambar bingkai (SVG) sekali saja, dipakai ulang oleh setiap avatar */
-const NAMES=["Stone","Bamboo","Sapphire","Amethyst","Gold","Diamond"],SEAL=["石","竹","蓝","紫","金","钻"];
+const NAMES=["Stone","Bamboo","Sapphire","Amethyst","Gold","Diamond","Phoenix","Dragon"],SEAL=["石","竹","蓝","紫","金","钻","凤","龙"];
 const grad=(id,c)=>`<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1">${c.map((x,i)=>`<stop offset="${i/(c.length-1)}" stop-color="${x}"/>`).join("")}</linearGradient>`;
 const ring=(g,w)=>`<circle cx="50" cy="50" r="39" fill="none" stroke="url(#${g})" stroke-width="${w}"/>`;
 const gem=(x,y,r,g)=>`<path d="M${x} ${y-r}L${x+r*.8} ${y}L${x} ${y+r}L${x-r*.8} ${y}Z" fill="url(#${g})" stroke="#fff" stroke-width=".8"/>`;
@@ -100,12 +106,23 @@ const ART=[
  ring("g3",7)+`<circle cx="50" cy="50" r="44.5" fill="none" stroke="url(#g3)" stroke-width="1.5" stroke-dasharray="3 6"/>`+gem(50,10,9,"g3")+gem(11,50,5,"g3")+gem(89,50,5,"g3"),
  ring("g4",8)+roof("g4")+gem(50,5,7,"g4")+both(`<path d="M13 37L1 29L7 45L-3 50L7 55L1 71L13 63Z" fill="url(#g4)"/>`),
  ring("g5",8)+roof("g5")+gem(50,3,8,"g5")+both(`<path d="M14 34Q-2 30-8 12Q4 22 17 23ZM10 47Q-8 46-13 32Q-1 40 12 38ZM11 60Q-5 64-12 53Q0 55 11 51ZM22 82Q8 92-2 86Q10 84 15 74Z" fill="url(#g5)"/>`)+gem(50,92,8,"g5"),
- ring("g6",8)+both(`<path d="M15 33L-10 8L6 34L-14 38L9 47L-9 62L13 60L2 82L24 76Z" fill="url(#g6)" stroke="#38bdf8" stroke-width=".8"/><path d="M33 14L22-8L43 9Z" fill="url(#g6)" stroke="#38bdf8" stroke-width=".8"/>`)+gem(50,4,13,"g6")+gem(50,93,9,"g6")+`<path d="M88 4l2 6l6 2l-6 2l-2 6l-2-6l-6-2l6-2z" fill="#fff"/>`
+ ring("g6",8)+both(`<path d="M15 33L-10 8L6 34L-14 38L9 47L-9 62L13 60L2 82L24 76Z" fill="url(#g6)" stroke="#38bdf8" stroke-width=".8"/><path d="M33 14L22-8L43 9Z" fill="url(#g6)" stroke="#38bdf8" stroke-width=".8"/>`)+gem(50,4,13,"g6")+gem(50,93,9,"g6")+`<path d="M88 4l2 6l6 2l-6 2l-2 6l-2-6l-6-2l6-2z" fill="#fff"/>`,
+ /* Phoenix: sayap api mengepak, mahkota bulu, ekor panjang, bara naik */
+ `<g class="phtail" fill="url(#g7)" stroke="#fde047" stroke-width=".7"><path d="M45 86Q34 104 14 116Q40 116 52 90Z"/><path d="M55 86Q66 104 86 116Q60 116 48 90Z"/><path d="M50 86Q40 108 50 118Q60 108 50 86Z"/></g><circle cx="50" cy="109" r="3" fill="#fde047"/>`+
+ ["",' transform="matrix(-1 0 0 1 100 0)"'].map(m=>`<g${m}><g class="phw" fill="url(#g7)" stroke="#fde047" stroke-width=".8"><path d="M17 40Q-4 34-16 2Q2 20 22 24Z"/><path d="M13 49Q-10 50-18 22Q-4 39 16 37Z"/><path d="M12 59Q-10 66-17 45Q-4 57 13 49Z"/><path d="M15 68Q-4 82-13 66Q0 72 13 60Z"/></g></g>`).join("")+
+ ring("g7",8)+`<circle cx="50" cy="50" r="44" fill="none" stroke="#fde047" stroke-width="1.2"/><path d="M50 15Q40 2 45-14Q52-4 52 4Q58-6 68-9Q62 2 57 8Q66 6 70 9Q60 12 50 15ZM48 14Q40 6 30 8Q36-1 46 6Z" fill="url(#g7)" stroke="#fde047" stroke-width=".8"/>`+gem(50,11,7,"g5")+
+ [[8,86,0],[92,82,.6],[20,100,1.2],[84,100,1.8]].map(([x,y,d])=>`<circle class="phember" cx="${x}" cy="${y}" r="2.2" fill="#fbbf24" style="animation-delay:${d}s"/>`).join(""),
+ /* Naga: badan bersisik berputar, kepala di puncak, awan, mutiara api */
+ ["",' transform="matrix(-1 0 0 1 100 0)"'].map(m=>`<g${m}><path d="M8 78Q-6 82-12 74Q-20 72-14 64Q-14 54-3 58Q5 56 5 66Q14 68 8 78Z" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.2"/><path d="M-10 68Q-4 62 0 70" fill="none" stroke="#b91c1c" stroke-width="1.2"/></g>`).join("")+
+ `<circle cx="50" cy="50" r="39" fill="none" stroke="#7f1d1d" stroke-width="5"/><g class="drbody" fill="none"><circle cx="50" cy="50" r="46" pathLength="100" stroke="url(#g8)" stroke-width="10" stroke-dasharray="80 20" stroke-linecap="round"/><circle cx="50" cy="50" r="46" pathLength="100" stroke="#92400e" stroke-width="7" stroke-dasharray=".8 2.4" opacity=".7"/><circle cx="50" cy="50" r="52" pathLength="100" stroke="#fde047" stroke-width="3" stroke-dasharray="1 4"/></g>`+
+ `<g stroke="#7f1d1d" stroke-width="1" fill="url(#g8)"><path d="M38 6L26-15L37-8L38-17L47 1ZM62 6L74-15L63-8L62-17L53 1Z"/><path d="M34 8Q36-4 50-3Q64-4 66 8L60 13L63 21L54 19L50 25L46 19L37 21L40 13Z"/></g><path d="M40 14Q20 8 10 20M60 14Q80 8 90 20" fill="none" stroke="#fde047" stroke-width="1.8" stroke-linecap="round"/><circle cx="43" cy="7" r="2.6" fill="#dc2626"/><circle cx="57" cy="7" r="2.6" fill="#dc2626"/>`+
+ `<g class="drpearl"><path d="M50 82Q38 92 40 104Q44 99 45 100Q42 112 50 117Q58 112 55 100Q56 99 60 104Q62 92 50 82Z" fill="#ef4444"/><circle cx="50" cy="101" r="8" fill="url(#g6)" stroke="#fde047" stroke-width="1.5"/></g>`
 ];
 const defs=document.createElement("div");
-defs.innerHTML=`<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${grad("g1",["#e5e7eb","#6b7280","#d1d5db"])+grad("g2",["#a7f3d0","#059669","#065f46"])+grad("g3",["#e0f2fe","#3b82f6","#1e3a8a"])+grad("g4",["#f5d0fe","#a855f7","#581c87"])+grad("g5",["#fffbeb","#fbbf24","#b45309","#fde047"])+grad("g6",["#ffffff","#a5f3fc","#38bdf8","#ffffff"])}</defs>${ART.map((a,i)=>`<symbol id="lvt${i+1}" viewBox="-18 -18 136 136" overflow="visible">${a}</symbol>`).join("")}</svg>`;
+defs.innerHTML=`<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${grad("g1",["#e5e7eb","#6b7280","#d1d5db"])+grad("g2",["#a7f3d0","#059669","#065f46"])+grad("g3",["#e0f2fe","#3b82f6","#1e3a8a"])+grad("g4",["#f5d0fe","#a855f7","#581c87"])+grad("g5",["#fffbeb","#fbbf24","#b45309","#fde047"])+grad("g6",["#ffffff","#a5f3fc","#38bdf8","#ffffff"])+grad("g7",["#fef08a","#f97316","#dc2626","#9f1239"])+grad("g8",["#fef9c3","#facc15","#b45309","#fde047"])}</defs></svg>`;
 document.body.append(defs);
-const art=k=>`<svg aria-hidden="true"><use href="#lvt${k}"/></svg>`;
+const art=k=>`<svg aria-hidden="true" viewBox="-18 -18 136 136">${ART[k-1]}</svg>`;
+Object.assign(I18N.id,{Dragon:"Naga"});Object.assign(I18N.zh,{Phoenix:"凤凰",Dragon:"神龙"});
 
 let league=false;
 Object.assign(I18N.id,{"League {0}":"Liga {0}"});
@@ -124,9 +141,9 @@ avHTML=function(url,name,cls,uid){
 function paint(){
   document.querySelectorAll("[data-lv]").forEach(e=>{
     const n=(data.get(e.dataset.lv)||{}).n||0;
-    e.classList.remove("t1","t2","t3","t4","t5","t6");e.classList.add("t"+tier(n));
+    e.classList.remove("t1","t2","t3","t4","t5","t6","t7","t8");e.classList.add("t"+tier(n));
     e.querySelector("b").textContent=level(n);
-    e.querySelector(":scope>svg use").setAttribute("href","#lvt"+tier(n));
+    e.querySelector(":scope>svg").outerHTML=art(tier(n));
   });
   const m=mine();if(m)document.querySelectorAll("[data-lvall]").forEach(e=>e.textContent=m.n);
 }
