@@ -228,7 +228,7 @@ function bindFeedback(id){
 }
 window.clsView=()=>{
   const id=CID,tc=owns(id),c=tc?CL.owned.find(x=>x.id===id):CL.classes.find(x=>x.class_id===id);
-  const back=`<div class="wide"><button class="ghost sm" id="clb">${t("Back")}</button></div>`;
+  const back=`<div class="wide"><button class="ghost sm" id="clb">${t("Back")}</button></div>`+(c?`<div class="wide" data-wb="${esc(id)}" data-tc="${tc?1:""}"></div>`:"");
   if(!c)return `${back}<section class="card"><p class="hint">${t("Loading")}</p></section>`;
   if(!tc)return `${back}<section class="card cls wide"><div class="clshead"><div><h2 style="display:inline">${esc(c.name)}</h2>${badge(false)}<p class="hint" style="margin:6px 0 0;display:flex;align-items:center;gap:6px">${t("Teacher")}: ${avHTML(avUrl(c.teacher_id,c.teacher_av),c.teacher_name,"sm",c.teacher_id)}${esc(c.teacher_name)}</p></div><button class="ghost sm" id="clv">${t("Leave class")}</button></div></section>
     <section class="card cls wide"><h2>${t("Class decks")}</h2>${deckRows(id,false)}</section>
