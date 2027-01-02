@@ -103,3 +103,19 @@ new MutationObserver(()=>{
   v.animate([{transform:`translateX(${x}px)`,opacity:0},{transform:"none",opacity:1}],{duration:340,easing:"cubic-bezier(.22,1,.36,1)"});
 }).observe(root,{childList:true});
 })();
+
+/* halaman login selalu dibuka dari atas (Safari/iPhone kadang memakai posisi gulir lama) */
+(()=>{
+const root=document.getElementById("app");if(!root)return;
+try{history.scrollRestoration="manual"}catch(e){}
+let shown=false;
+const top=()=>{if(document.activeElement&&document.activeElement.matches("input,textarea"))return;window.scrollTo(0,0)};
+const check=()=>{
+  const now=!!root.querySelector(".gate");
+  if(now&&!shown){top();requestAnimationFrame(top);setTimeout(top,400);setTimeout(()=>{if(root.querySelector(".gate"))top()},5300)}
+  shown=now;
+};
+new MutationObserver(check).observe(root,{childList:true});
+window.addEventListener("pageshow",()=>{if(root.querySelector(".gate"))top()});
+check();
+})();
