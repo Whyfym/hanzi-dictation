@@ -153,6 +153,36 @@ function paint(){
 /* "All time" di Profil memakai angka database supaya sama dengan yang dilihat orang lain */
 window.lvAll=fallback=>`<i data-lvall style="font:inherit">${mine()?mine().n:fallback}</i>`;
 
+/* pop-up naik level dan bingkai, muncul sekali di halaman utama (bukan saat latihan) */
+Object.assign(I18N.id,{"Level up!":"Naik level!","New frame unlocked!":"Bingkai baru terbuka!","Continue":"Lanjut"});
+Object.assign(I18N.zh,{"Level up!":"升级了！","New frame unlocked!":"解锁新头像框！","Continue":"继续"});
+Object.assign(I18N.vi||{},{"Level up!":"Lên cấp!","New frame unlocked!":"Mở khóa khung mới!","Continue":"Tiếp tục"});
+Object.assign(I18N.ru||{},{"Level up!":"Новый уровень!","New frame unlocked!":"Открыта новая рамка!","Continue":"Продолжить"});
+const pop=document.createElement("style");
+pop.textContent=`#lvup{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:16px;background:rgba(8,10,20,.78);overflow:hidden}
+#lvup .box{position:relative;width:min(330px,100%);text-align:center;padding:28px 20px 22px;border-radius:24px;background:var(--card);color:var(--ink);border:2px solid #fbbf24;animation:lvpop .5s cubic-bezier(.3,1.6,.5,1)}
+#lvup h2{margin:0;font:900 1.9rem var(--hz);color:#dc2626}#lvup .fr{padding:56px 0 44px}#lvup .fr .av2{width:124px;height:124px}
+#lvup .fr>.lvf{animation:lvzoom .8s .2s cubic-bezier(.3,1.7,.5,1) both}
+#lvup u{position:absolute;top:-14px;width:8px;height:14px;border-radius:2px;animation:lvfall 2.6s linear infinite}
+@keyframes lvpop{from{transform:scale(.6);opacity:0}}@keyframes lvzoom{from{scale:.2;rotate:-25deg;opacity:0}}@keyframes lvfall{to{transform:translateY(105vh) rotate(540deg)}}
+@media(prefers-reduced-motion:reduce){#lvup u{display:none}#lvup .box,#lvup .fr>.lvf{animation:none}}`;
+document.head.append(pop);
+function celebrate(){
+  const m=mine();if(!m||$("#lvup")||!document.querySelector("#app .view"))return;
+  const key="zw-lvseen-"+user.id,now={l:level(m.n),t:tier(m.n)};let old=null;
+  try{old=JSON.parse(localStorage.getItem(key))}catch(e){}
+  const save=()=>{try{localStorage.setItem(key,JSON.stringify(now))}catch(e){}};
+  if(!old||now.l<=old.l){if(!old)save();return}
+  save();
+  const frame=now.t>old.t,o=document.createElement("div");o.id="lvup";
+  o.innerHTML=Array.from({length:28},(_,i)=>`<u style="left:${i*3.6}%;background:${["#dc2626","#fbbf24","#fde68a","#f97316"][i%4]};animation-delay:${(i*7%20)/10}s"></u>`).join("")+
+  `<div class="box" role="dialog" aria-modal="true"><h2>${t("Level up!")}</h2><div class="fr">${avHTML(myAv(),uname()||"","xl",user.id)}</div>
+  <p style="font:900 1.4rem var(--hz);margin:0">${t("Level {0}",now.l)}</p>${frame?`<p style="margin:6px 0 0;font-weight:800;color:#d97706">${t("New frame unlocked!")} ${SEAL[now.t-1]} ${t(NAMES[now.t-1])}</p>`:""}<div class="row" style="justify-content:center"><button>${t("Continue")}</button></div></div>`;
+  document.body.append(o);
+  const shut=()=>o.remove();o.querySelector("button").onclick=shut;o.querySelector("button").focus();
+  o.onclick=e=>{if(e.target===o)shut()};
+  if(window.xSnd)xSnd(true);
+}
 function load(force){
   if(!logged())return Promise.resolve();
   if(busy)return force?busy.then(()=>load(true)):busy;
@@ -162,7 +192,7 @@ function load(force){
       const{data:r,error}=await SB.rpc("user_levels");
       if(error)throw error;
       data=new Map((r||[]).map(x=>[x.user_id,{id:x.user_id,name:x.name,n:Number(x.words),last:Date.parse(x.last_at),av:x.avatar_v}]));
-      failed=false;paint();
+      failed=false;paint();celebrate();
     }catch(x){failed=true;console.warn("levels:",x&&x.message||x)}
     at=Date.now();busy=null;
     refresh();
@@ -253,7 +283,7 @@ TABS.splice(TABS.findIndex(x=>x[0]=="me"),1,["rank","榜","Leaderboard"]);
 const _home=home;
 home=function(){
   closeSheet();
-  if(TAB!="rank"){_home.apply(this,arguments);load();return}
+  if(TAB!="rank"){_home.apply(this,arguments);celebrate();load();return}
   onLogin=false;applyIdentity();
   if(user&&!uname()){nameSetup();return}
   if(!document.querySelector(".v-rank"))intro=true;
