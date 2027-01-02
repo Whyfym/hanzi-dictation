@@ -18,10 +18,11 @@ function setup(pool){
   const host=G&&G.hosting;
   app.innerHTML=`<section class="card q"><h2>听写 Tingxie</h2><label>Jumlah kata <input type="number" id="txn" min="1" max="${W.length}" value="${Math.min(10,W.length)}"></label>
   <label>Waktu per kata <select id="txl">${[30,45,60,90].map(s=>`<option value="${s}"${s==45?" selected":""}>${s} detik</option>`).join("")}</select></label>
+  <label>Kepekaan goresan <select id="txk"><option value="1.3">Ketat (seperti latihan tulis)</option><option value="1.9" selected>Mudah terbaca</option><option value="2.6">Sangat longgar</option></select></label>
   <label><input type="checkbox" id="txh"> Petunjuk goresan setelah 5 kali salah</label><div class="row"><button id="txgo">${host?"Buat room":"Mulai"}</button><button class="ghost" id="txq">Kembali</button></div></section>`;
   bindQuit();
   $("#txgo").onclick=()=>{
-    const n=Math.max(1,Math.min(W.length,+$("#txn").value||10)),cfg={words:shuf(W.slice()).slice(0,n),limit:+$("#txl").value,hint:$("#txh").checked};
+    const n=Math.max(1,Math.min(W.length,+$("#txn").value||10)),cfg={words:shuf(W.slice()).slice(0,n),limit:+$("#txl").value,hint:$("#txh").checked,len:+$("#txk").value};
     if(host)room(String(Math.floor(1e5+Math.random()*9e5)),cfg);
     else{G={cfg,total:0,log:[]};play(0)}
   };
@@ -44,7 +45,7 @@ function play(i){
       const box=$("#txw");box.innerHTML="";$("#txi").textContent=chars.length>1?`Karakter ${g.ci+1} dari ${chars.length}`:"";
       const size=Math.min(316,box.clientWidth||300);
       g.w=HanziWriter.create(box,chars[g.ci],{width:size,height:size,padding:12,showCharacter:false,showOutline:false,drawingWidth:24});
-      g.w.quiz({showHintAfterMisses:cfg.hint?5:false,
+      g.w.quiz({leniency:cfg.len||1.9,showHintAfterMisses:cfg.hint?5:false,
         onMistake:()=>{if(!alive())return;g.miss++;$("#txm").textContent=g.miss;report()},
         onCorrectStroke:()=>{if(alive())g.ok++},
         onComplete:()=>{if(!alive())return;if(++g.ci<chars.length)setTimeout(next,500);else end(true)}});
