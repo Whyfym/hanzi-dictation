@@ -128,6 +128,7 @@ Object.assign(I18N.id,{Dragon:"Naga"});Object.assign(I18N.zh,{Phoenix:"凤凰",D
 
 let league=false;
 Object.assign(I18N.id,{"League {0}":"Liga {0}"});
+window.lvDemo=n=>({tier:tier(n),level:level(n),name:t(NAMES[tier(n)-1]),need:TIER,seal:SEAL,html:`<span class="lvf xl t${tier(n)}"><img class="av2" src="icon.svg" alt="">${art(tier(n))}<b>${level(n)}</b></span>`});
 let data=null,failed=false,at=0,busy=null,timer;
 const logged=()=>typeof user!="undefined"&&!!user&&!!SB;
 const mine=()=>data&&logged()?data.get(user.id):null;
