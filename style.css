@@ -249,3 +249,10 @@ a.tile.wb-btn{display:block;text-decoration:none;--tc:#f59e0b}
 @media print{body>*:not(#sheet){display:none!important}#sheet{display:block;color:#000;background:#fff;font:15px/1.4 var(--ui)}#sheet li{margin:0 0 16px}.wb{height:56px;border-bottom:1px solid #000;margin-top:4px}body{background:#fff;padding:0}}
 #sheet{display:none}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* teks tidak terjepit jadi satu kata per baris (iPhone / layar sempit) */
+.nudge{flex-wrap:wrap}
+.nudge>div:not(.row){flex:1 1 180px;min-width:0}
+.nudge>.row{flex:1 1 100%!important;justify-content:flex-end}
+.drow .dn{flex:1 1 11em;min-width:0;overflow-wrap:break-word}
+.drow .dm{margin-left:auto;text-align:right}
